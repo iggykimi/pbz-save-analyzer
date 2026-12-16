@@ -1,6 +1,6 @@
 ![Phantom Blade Zero Save Analyzer](docs/assets/hero-wuxia.png)
 
-# Phantom Blade Zero · Save Analyzer
+# Phantom Blade Zero Save Analyzer
 
 [![Open Live Web Tool](https://img.shields.io/badge/Open_Live_Web_Tool-GitHub_Pages-e03e3e?style=for-the-badge)](https://iggykimi.github.io/pbz-save-analyzer/)
 [![Release](https://img.shields.io/github/v/release/iggykimi/pbz-save-analyzer?style=for-the-badge&color=2ec486)](https://github.com/iggykimi/pbz-save-analyzer/releases)
@@ -23,8 +23,9 @@ A **100% read-only, spoiler-safe** save file analyzer and 100% completion tracke
   - **Spoiler-Free (Default):** Masks unvisited campaign regions and undiscovered bosses, weapons, accessories, and codex entries behind click-to-reveal cards.
   - **Visited Regions Only:** Shows missing items only inside regions you have already explored.
   - **Show All:** Reveals the full 100% catalog (`?spoilers=all` or sidebar switch).
-- **Ordered by Campaign Progression & Cleanup Checklist:** Regions, bosses, and codex collectibles follow actual story order (1 → 13), with per-region **Activated Bells** counts and an interactive **Visited Regions Cleanup Checklist** (click any item to open its Detail Drawer).
-- **Boss Mastery & Armory Upgrades:** Tracks **1st Try** flawless victories, total fastest boss rush time, attempt ratio sorting, and Armory upgrade pips + medicine capacity pips.
+- **Ordered by Campaign Progression & Cleanup Checklist:** Regions, bosses, and codex collectibles follow actual story order (1 → 13), with per-region **Activated Bells** counts, a **3-column Bestiary Compendium**, and an interactive **Visited Regions Cleanup Checklist** (click any item to open its Detail Drawer).
+- **Boss Mastery & Armory Upgrades:** Tracks **1st Try** flawless victories, average deaths per boss, *Most Deaths / Longest Fights* chart breakdown, Equipped Now Armory spotlight, upgrade pips, and medicine capacity pips.
+- **Kungfupunk Wuxia Design & Cohesive Artwork:** Dark lacquer & sumi-e ink-wash palette with custom section banners across every tab (Overview, Bosses, Arsenal, Quests, Codex, Inventory, Achievements) and compact NexusMods-ready downloads.
 - **Hierarchical Codex (Books & Flowers):** Inspect collected Flower Petals and multi-page Document Chapters inside parent cards and detail drawers.
 - **66 Official Steam Achievements Tracker:** Full bilingual mapping of `ACH_001`–`ACH_066` (hidden spoiler protection, progress bars with resolved human-readable accessory & flower names, and automatic warnings when an achievement is blocked by a failed quest in the current slot).
 - **Visual Share Card Preview & PNG Export:** Preview and download a spoiler-free `1200×630` wuxia summary card directly from your browser.

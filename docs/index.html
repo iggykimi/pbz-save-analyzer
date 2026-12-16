@@ -4,7 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Phantom Blade Zero · Save Analyzer</title>
+  <title>Phantom Blade Zero Save Analyzer — Read-Only 100% Completion & Achievement Tracker</title>
+  <meta name="description" content="100% read-only, spoiler-safe Phantom Blade Zero Save Analyzer and 100% completion tracker for PC/Steam (PBZSaveGame.sav). Track bosses, 66 Steam achievements, loadout, missable quests, codex, and backups directly in your browser.">
+  <link rel="canonical" href="https://iggykimi.github.io/pbz-save-analyzer/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Phantom Blade Zero Save Analyzer">
+  <meta property="og:description" content="100% read-only, spoiler-safe save analyzer, 66 Steam achievements tracker, boss records, and missable quest Time Machine for Phantom Blade Zero.">
+  <meta property="og:url" content="https://iggykimi.github.io/pbz-save-analyzer/">
+  <meta property="og:image" content="https://iggykimi.github.io/pbz-save-analyzer/assets/hero-wuxia.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="./assets/favicon.png">
   <link rel="manifest" href="./manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -116,7 +124,7 @@
     <div class="cmd-brand">
       <img src="./assets/favicon.png" alt="" class="brand-emblem" width="32" height="32">
       <div class="cmd-title-wrap">
-        <span class="cmd-title">PHANTOM BLADE ZERO</span>
+        <span class="cmd-title">PHANTOM BLADE ZERO <span class="cmd-brand-tag">Save Analyzer</span></span>
         <span class="cmd-sub">
           <span class="dot-jade" aria-hidden="true"></span>
           <span id="ui-readonly">Read-Only</span>
@@ -213,9 +221,9 @@
         <div class="pref-block">
           <div class="pref-label" id="ui-spoiler-label">Spoiler Mode</div>
           <div class="segmented" role="group" aria-labelledby="ui-spoiler-label">
-            <button type="button" class="seg-btn" data-spoiler="strict" aria-pressed="true">Spoiler-Free</button>
-            <button type="button" class="seg-btn" data-spoiler="visited" aria-pressed="false">Visited Only</button>
-            <button type="button" class="seg-btn" data-spoiler="all" aria-pressed="false">Show All</button>
+            <button type="button" class="seg-btn" data-spoiler="strict" aria-pressed="true" title="Spoiler-Free (Strict)">Strict</button>
+            <button type="button" class="seg-btn" data-spoiler="visited" aria-pressed="false" title="Visited Regions Only">Visited</button>
+            <button type="button" class="seg-btn" data-spoiler="all" aria-pressed="false" title="Show All">All</button>
           </div>
         </div>
 

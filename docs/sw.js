@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pbz-analyzer-1.0.0-r4';
+const CACHE_NAME = 'pbz-analyzer-1.0.0-r5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,10 @@ const CORE_ASSETS = [
   './assets/hero-wuxia.png',
   './assets/banner-bosses.png',
   './assets/banner-arsenal.png',
+  './assets/banner-quests.png',
+  './assets/banner-codex.png',
+  './assets/banner-inventory.png',
+  './assets/banner-achievements.png',
   './catalogs/translations.json',
   './catalogs/achievements.json',
   './catalogs/equipment.json',

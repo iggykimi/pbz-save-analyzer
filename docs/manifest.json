@@ -1,11 +1,11 @@
 {
-  "name": "Phantom Blade Zero · Save Analyzer",
-  "short_name": "PBZ Analyzer",
+  "name": "Phantom Blade Zero Save Analyzer",
+  "short_name": "Phantom Blade Zero Analyzer",
   "description": "Read-only, spoiler-safe Phantom Blade Zero save analyzer and 100% progress tracker.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#07080b",
-  "theme_color": "#07080b",
+  "background_color": "#0b0a0a",
+  "theme_color": "#0b0a0a",
   "icons": [
     {
       "src": "./assets/favicon.png",
