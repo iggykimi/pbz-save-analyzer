@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseSaveBuffer } from './lib/pbzs-node.mjs';
-import { analyzeParsedSave } from './docs/lib/analyzer.js';
+import { analyzeParsedSave, diffAnalyses } from './docs/lib/analyzer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DOCS_DIR = path.join(__dirname, 'docs');
@@ -34,7 +34,6 @@ function discoverSaveDir() {
     return path.resolve(process.env.PBZ_SAVE_DIR);
   }
 
-  // Optional gitignored local override
   const localCfgPath = path.join(__dirname, '.pbz-local.json');
   if (fs.existsSync(localCfgPath)) {
     try {
@@ -47,7 +46,6 @@ function discoverSaveDir() {
     }
   }
 
-  // Auto-discover Steam library folders on Windows
   const candidateLibraries = [];
   const vdfCandidates = [
     'C:\\Program Files (x86)\\Steam\\steamapps\\libraryfolders.vdf',
@@ -147,6 +145,7 @@ function listLocalSaves() {
       name: 'PBZSaveGame.sav',
       size: st.size,
       mtime: st.mtime.toISOString(),
+      mtimeMs: st.mtimeMs,
     });
   }
 
@@ -176,10 +175,7 @@ function listLocalSaves() {
       })
       .sort((a, b) => b.mtimeMs - a.mtimeMs);
 
-    for (const item of savs) {
-      delete item.mtimeMs;
-      files.push(item);
-    }
+    files.push(...savs);
   }
 
   return { exists: files.length > 0, files };
@@ -196,7 +192,6 @@ function getParsedLocalSave(relPath) {
     return { rel, parsed: cached.parsed, mtime: st.mtime.toISOString(), size: st.size };
   }
 
-  // Strictly read-only open
   const fd = fs.openSync(full, 'r');
   let buf;
   try {
@@ -216,6 +211,100 @@ function getParsedLocalSave(relPath) {
   return { rel, parsed, mtime: st.mtime.toISOString(), size: st.size };
 }
 
+function buildRegretsTimeline(lang) {
+  const { files } = listLocalSaves();
+  if (files.length === 0) return { available: false, regrets: [] };
+
+  const currentFile = files.find((f) => f.id === 'PBZSaveGame.sav') || files[0];
+  const currentAnalysis = analyzeParsedSave(getParsedLocalSave(currentFile.id).parsed, CATALOGS, { lang });
+  const regretQuests = currentAnalysis.slot?.quests.quests.filter((q) => q.isRegret) || [];
+  if (regretQuests.length === 0) return { available: true, scannedCount: 1, regrets: [] };
+
+  // Sort backups chronologically oldest -> newest (3Daily + 2Hourly + 1RealTime)
+  const orderedBackups = [...files].sort((a, b) => a.mtimeMs - b.mtimeMs);
+  const snapshots = [];
+  for (const f of orderedBackups) {
+    try {
+      const { parsed } = getParsedLocalSave(f.id);
+      const a = analyzeParsedSave(parsed, CATALOGS, { lang });
+      const qMap = new Map((a.slot?.quests.quests || []).map((q) => [q.shortName, q]));
+      snapshots.push({
+        file: f.id,
+        group: f.group,
+        slot: a.selectedSlotName,
+        dateTime: a.slot?.summary.dateTime || '',
+        qMap,
+      });
+    } catch {
+      // Skip unreadable backup
+    }
+  }
+
+  const regrets = regretQuests.map((rq) => {
+    let lastSalvageBackup = null;
+    let firstFailedBackup = null;
+
+    for (const snap of snapshots) {
+      const q = snap.qMap.get(rq.shortName);
+      if (!q) continue;
+      if (!q.isRegret) {
+        lastSalvageBackup = {
+          file: snap.file,
+          group: snap.group,
+          slot: snap.slot,
+          dateTime: snap.dateTime,
+          completion: q.completion,
+        };
+      } else if (!firstFailedBackup) {
+        firstFailedBackup = {
+          file: snap.file,
+          group: snap.group,
+          slot: snap.slot,
+          dateTime: snap.dateTime,
+        };
+      }
+    }
+
+    return {
+      shortName: rq.shortName,
+      displayName: rq.displayName,
+      typeLabel: rq.typeLabel,
+      isFailed: rq.isFailed,
+      lastSalvageBackup,
+      firstFailedBackup,
+    };
+  });
+
+  return { available: true, scannedCount: snapshots.length, regrets };
+}
+
+function buildSessionDiff(baseParam, targetParam, lang) {
+  const { files } = listLocalSaves();
+  if (files.length < 2) return { available: false };
+
+  const targetId = targetParam || 'PBZSaveGame.sav';
+  let baseId = baseParam;
+  if (!baseId) {
+    const daily = files.filter((f) => f.group === '3Daily').sort((a, b) => b.mtimeMs - a.mtimeMs);
+    const hourly = files.filter((f) => f.group === '2Hourly').sort((a, b) => b.mtimeMs - a.mtimeMs);
+    baseId = daily[0]?.id || hourly[1]?.id || files[files.length - 1].id;
+  }
+
+  const baseParsed = getParsedLocalSave(baseId);
+  const targetParsed = getParsedLocalSave(targetId);
+  const baseA = analyzeParsedSave(baseParsed.parsed, CATALOGS, { lang });
+  const targetA = analyzeParsedSave(targetParsed.parsed, CATALOGS, { lang });
+
+  return {
+    available: true,
+    baseFile: baseParsed.rel,
+    targetFile: targetParsed.rel,
+    baseDate: baseA.slot?.summary.dateTime || '',
+    targetDate: targetA.slot?.summary.dateTime || '',
+    diff: diffAnalyses(baseA, targetA),
+  };
+}
+
 function readRequestBody(req, maxBytes) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -223,7 +312,7 @@ function readRequestBody(req, maxBytes) {
     req.on('data', (chunk) => {
       total += chunk.length;
       if (total > maxBytes) {
-        reject(new Error(`El archivo supera el límite de ${Math.round(maxBytes / (1024 * 1024))} MB`));
+        reject(new Error(`File exceeds ${Math.round(maxBytes / (1024 * 1024))} MB limit`));
         req.destroy();
         return;
       }
@@ -266,7 +355,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && pathname === '/api/saves') {
-      return sendJson(res, 200, listLocalSaves());
+      const data = listLocalSaves();
+      data.files.forEach((f) => delete f.mtimeMs);
+      return sendJson(res, 200, data);
     }
 
     if (req.method === 'GET' && pathname === '/api/analyze') {
@@ -276,21 +367,27 @@ const server = http.createServer(async (req, res) => {
 
       if (uploadId) {
         const entry = uploadCache.get(uploadId);
-        if (!entry) return sendError(res, 404, 'La partida cargada expiró; vuelve a seleccionarla.');
+        if (!entry) return sendError(res, 404, 'Uploaded save expired.');
         const analysis = analyzeParsedSave(entry.parsed, CATALOGS, { slotName, lang });
-        return sendJson(res, 200, {
-          source: { type: 'upload', uploadId, name: entry.name, size: entry.size },
-          ...analysis,
-        });
+        return sendJson(res, 200, { source: { type: 'upload', uploadId, name: entry.name, size: entry.size }, ...analysis });
       }
 
       const fileParam = url.searchParams.get('file') || 'PBZSaveGame.sav';
       const { rel, parsed, mtime, size } = getParsedLocalSave(fileParam);
       const analysis = analyzeParsedSave(parsed, CATALOGS, { slotName, lang });
-      return sendJson(res, 200, {
-        source: { type: 'local', file: rel, mtime, size },
-        ...analysis,
-      });
+      return sendJson(res, 200, { source: { type: 'local', file: rel, mtime, size }, ...analysis });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/regrets-timeline') {
+      const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'es';
+      return sendJson(res, 200, buildRegretsTimeline(lang));
+    }
+
+    if (req.method === 'GET' && pathname === '/api/session-diff') {
+      const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'es';
+      const base = url.searchParams.get('base');
+      const target = url.searchParams.get('target');
+      return sendJson(res, 200, buildSessionDiff(base, target, lang));
     }
 
     if (req.method === 'POST' && pathname === '/api/analyze-upload') {
@@ -300,18 +397,11 @@ const server = http.createServer(async (req, res) => {
       const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'es';
       const parsed = parseSaveBuffer(body);
       const uploadId = crypto.randomUUID();
-
-      if (uploadCache.size >= 5) {
-        const firstKey = uploadCache.keys().next().value;
-        uploadCache.delete(firstKey);
-      }
+      if (uploadCache.size >= 5) uploadCache.delete(uploadCache.keys().next().value);
       uploadCache.set(uploadId, { name: filename, size: body.length, parsed });
 
       const analysis = analyzeParsedSave(parsed, CATALOGS, { slotName, lang });
-      return sendJson(res, 200, {
-        source: { type: 'upload', uploadId, name: filename, size: body.length },
-        ...analysis,
-      });
+      return sendJson(res, 200, { source: { type: 'upload', uploadId, name: filename, size: body.length }, ...analysis });
     }
 
     if (req.method === 'GET' && pathname === '/api/raw') {
@@ -323,7 +413,7 @@ const server = http.createServer(async (req, res) => {
       let parsed;
       if (uploadId) {
         const entry = uploadCache.get(uploadId);
-        if (!entry) return sendError(res, 404, 'Partida no encontrada.');
+        if (!entry) return sendError(res, 404, 'Save not found.');
         parsed = entry.parsed;
       } else {
         parsed = getParsedLocalSave(fileParam).parsed;
@@ -331,12 +421,10 @@ const server = http.createServer(async (req, res) => {
 
       const targetSlot = slotName && parsed.slots.has(slotName) ? slotName : '__Advanced__';
       const slotObj = parsed.slots.get(targetSlot);
-      if (!slotObj) return sendError(res, 404, `Slot no encontrado: ${targetSlot}`);
+      if (!slotObj) return sendError(res, 404, `Slot not found: ${targetSlot}`);
 
       const doc = slotObj.document;
-      if (!doc) {
-        return sendJson(res, 200, { slot: targetSlot, key: null, data: slotObj.rawText });
-      }
+      if (!doc) return sendJson(res, 200, { slot: targetSlot, key: null, data: slotObj.rawText });
       const data = key && Object.prototype.hasOwnProperty.call(doc, key) ? doc[key] : doc;
       return sendJson(res, 200, { slot: targetSlot, key: key || '*', data });
     }
@@ -345,7 +433,7 @@ const server = http.createServer(async (req, res) => {
       return serveStatic(pathname, res);
     }
 
-    sendError(res, 405, 'Método no permitido');
+    sendError(res, 405, 'Method not allowed');
   } catch (err) {
     console.error('[PBZ Save Analyzer]', err);
     sendError(res, 400, err instanceof Error ? err.message : String(err));

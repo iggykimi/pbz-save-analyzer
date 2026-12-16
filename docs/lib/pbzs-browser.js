@@ -13,9 +13,14 @@ const MAX_SLOT_UNCOMPRESSED_SIZE = 16 * 1024 * 1024;
 let wasmInitPromise = null;
 const cryptoKeyCache = new Map();
 
-function hexToBytes(hex) {
+export function validateKeyHex(hex) {
   const clean = String(hex || '').trim().replace(/^0x/i, '');
-  if (!/^[0-9a-fA-F]{64}$/.test(clean)) {
+  return /^[0-9a-fA-F]{64}$/.test(clean) ? clean.toLowerCase() : null;
+}
+
+function hexToBytes(hex) {
+  const clean = validateKeyHex(hex);
+  if (!clean) {
     throw new Error('AES-256 key must be 64 hex characters (32 bytes)');
   }
   const out = new Uint8Array(32);
@@ -26,8 +31,9 @@ function hexToBytes(hex) {
 }
 
 async function getAesKey(keyHex = PBZS_BUILD_KEY_HEX) {
-  if (!cryptoKeyCache.has(keyHex)) {
-    const raw = hexToBytes(keyHex);
+  const clean = validateKeyHex(keyHex) || PBZS_BUILD_KEY_HEX;
+  if (!cryptoKeyCache.has(clean)) {
+    const raw = hexToBytes(clean);
     const p = globalThis.crypto.subtle.importKey(
       'raw',
       raw,
@@ -35,9 +41,9 @@ async function getAesKey(keyHex = PBZS_BUILD_KEY_HEX) {
       false,
       ['decrypt'],
     );
-    cryptoKeyCache.set(keyHex, p);
+    cryptoKeyCache.set(clean, p);
   }
-  return cryptoKeyCache.get(keyHex);
+  return cryptoKeyCache.get(clean);
 }
 
 async function ensureWasmReady() {
@@ -95,7 +101,6 @@ export async function unsealPbzsBlock(block, keyHex = PBZS_BUILD_KEY_HEX) {
   const tag = block.subarray(BLOCK_HEADER_SIZE + NONCE_SIZE, SEALED_OVERHEAD);
   const ciphertext = block.subarray(SEALED_OVERHEAD);
 
-  // WebCrypto expects ciphertext || tag
   const payload = new Uint8Array(ciphertext.length + TAG_SIZE);
   payload.set(ciphertext, 0);
   payload.set(tag, ciphertext.length);

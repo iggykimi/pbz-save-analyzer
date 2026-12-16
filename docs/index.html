@@ -5,20 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Phantom Blade Zero · Save Analyzer</title>
+  <link rel="icon" type="image/png" href="./assets/favicon.png">
+  <link rel="manifest" href="./manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <!-- Inline SVG icon sprite (1.5px strokes, zero hand-drawn clutter) -->
-  <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true">
-    <symbol id="ico-crest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M14.5 3.5 20 3l-.5 5.5-9.5 9.5-4-4 9.5-9.5Z"/>
-      <path d="m7 13 4 4"/>
-      <path d="m4 20 3-3"/>
-      <path d="m4 4 4 4"/>
-    </symbol>
+  <!-- Inline SVG sprite (display:none prevents Chromium from reserving a 300x150 empty box) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" width="0" height="0" aria-hidden="true">
     <symbol id="ico-summary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="9"/>
       <polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5"/>
@@ -73,37 +69,89 @@
       <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
       <path d="M16 16h5v5"/>
     </symbol>
-    <symbol id="ico-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    <symbol id="ico-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/>
+      <path d="m21 21-4.3-4.3"/>
     </symbol>
-    <symbol id="ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+    <symbol id="ico-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="18" height="18" x="3" y="3" rx="2"/>
+      <circle cx="9" cy="9" r="2"/>
+      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+    </symbol>
+    <symbol id="ico-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
       <circle cx="12" cy="12" r="3"/>
     </symbol>
-    <symbol id="ico-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-      <path d="M12 9v4"/>
-      <path d="M12 17h.01"/>
+    <symbol id="ico-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/>
+      <polyline points="12 6 12 12 16 14"/>
+    </symbol>
+    <symbol id="ico-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+    </symbol>
+    <symbol id="ico-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 3h6v6"/>
+      <path d="M10 14 21 3"/>
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
     </symbol>
   </svg>
 
-  <div class="layout-root">
-    <aside class="sidebar">
-      <div class="sidebar-head">
-        <div class="crest-box" aria-hidden="true">
-          <svg class="ico"><use href="#ico-crest"/></svg>
-        </div>
-        <div class="brand-meta">
-          <div class="brand-title" id="ui-brand-title">Phantom Blade Zero</div>
-          <div class="brand-sub-row">
-            <span id="ui-brand-sub">Save Analyzer</span>
-            <span class="pill-readonly" id="ui-readonly">Solo lectura</span>
-          </div>
-        </div>
+  <!-- Sticky Top Command Bar -->
+  <header class="command-bar">
+    <div class="cmd-brand">
+      <img src="./assets/favicon.png" alt="" class="brand-emblem" width="32" height="32">
+      <div class="cmd-title-wrap">
+        <span class="cmd-title">PHANTOM BLADE ZERO</span>
+        <span class="cmd-sub">
+          <span class="dot-jade" aria-hidden="true"></span>
+          <span id="ui-readonly">Solo lectura</span>
+          <span id="save-source-label" class="cmd-source">· Cargando…</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="cmd-controls">
+      <div id="local-selectors" class="cmd-select-group" hidden>
+        <label class="sr-only" for="file-select" id="ui-file-label">Archivo</label>
+        <select id="file-select" class="cmd-select" aria-labelledby="ui-file-label"></select>
+      </div>
+      <div id="slot-selector-wrap" class="cmd-select-group" hidden>
+        <label class="sr-only" for="slot-select" id="ui-slot-label">Slot</label>
+        <select id="slot-select" class="cmd-select" aria-labelledby="ui-slot-label"></select>
       </div>
 
-      <nav class="nav-wrap" aria-label="Navegación principal">
+      <button type="button" id="reload-btn" class="btn btn-icon" hidden title="Recargar">
+        <svg class="ico"><use href="#ico-refresh"/></svg>
+        <span class="hide-sm" id="ui-reload-txt">Recargar</span>
+      </button>
+
+      <label class="btn btn-crimson upload-btn">
+        <svg class="ico"><use href="#ico-upload"/></svg>
+        <span id="ui-load-txt">Cargar .sav</span>
+        <input type="file" id="file-upload" accept=".sav" hidden>
+      </label>
+
+      <button type="button" id="quick-search-btn" class="btn btn-ghost" hidden>
+        <svg class="ico"><use href="#ico-search"/></svg>
+        <span class="hide-md" id="ui-search-txt">Buscar (Ctrl+K)</span>
+      </button>
+
+      <button type="button" id="share-png-btn" class="btn btn-ghost" hidden>
+        <svg class="ico"><use href="#ico-share"/></svg>
+        <span class="hide-md" id="ui-share-txt">Tarjeta PNG</span>
+      </button>
+
+      <button type="button" id="settings-btn" class="btn btn-icon" aria-label="Ajustes">
+        <svg class="ico"><use href="#ico-gear"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout-root">
+    <!-- Slim Navigation Rail -->
+    <aside class="rail">
+      <nav class="rail-nav" aria-label="Navegación principal">
         <div class="tablist" role="tablist" aria-label="Secciones del análisis">
           <button type="button" role="tab" id="tab-summary" aria-selected="true" tabindex="0">
             <svg class="ico"><use href="#ico-summary"/></svg>
@@ -122,7 +170,7 @@
           </button>
           <button type="button" role="tab" id="tab-quests" aria-selected="false" tabindex="-1">
             <svg class="ico"><use href="#ico-quests"/></svg>
-            <span class="tab-label" data-i18n="tabs.quests">Misiones y Perdibles</span>
+            <span class="tab-label" data-i18n="tabs.quests">Misiones</span>
             <span class="tab-badge" id="badge-quests"></span>
           </button>
           <button type="button" role="tab" id="tab-codex" aria-selected="false" tabindex="-1">
@@ -148,10 +196,10 @@
         </div>
       </nav>
 
-      <div class="sidebar-prefs">
+      <div class="rail-prefs">
         <div class="pref-block">
           <div class="pref-label" id="ui-spoiler-label">Modo Spoilers</div>
-          <div class="segmented" role="group" aria-labelledby="ui-spoiler-label" id="spoiler-toggle">
+          <div class="segmented" role="group" aria-labelledby="ui-spoiler-label">
             <button type="button" class="seg-btn" data-spoiler="strict" aria-pressed="true">Sin Spoilers</button>
             <button type="button" class="seg-btn" data-spoiler="visited" aria-pressed="false">Visitadas</button>
             <button type="button" class="seg-btn" data-spoiler="all" aria-pressed="false">Ver Todo</button>
@@ -160,51 +208,17 @@
 
         <div class="pref-block pref-inline">
           <span class="pref-label" id="ui-lang-label">Idioma</span>
-          <div class="segmented" role="group" aria-labelledby="ui-lang-label" id="lang-toggle">
+          <div class="segmented" role="group" aria-labelledby="ui-lang-label">
             <button type="button" class="seg-btn" data-lang="es" aria-pressed="true">ES</button>
             <button type="button" class="seg-btn" data-lang="en" aria-pressed="false">EN</button>
           </div>
         </div>
       </div>
-
-      <div class="sidebar-controls">
-        <div class="source-status" id="save-source-label">Cargando…</div>
-
-        <div id="local-selectors" class="selectors-stack" hidden>
-          <label class="ctrl-field">
-            <span class="pref-label" id="ui-file-label">Archivo guardado</span>
-            <select id="file-select" aria-labelledby="ui-file-label"></select>
-          </label>
-        </div>
-
-        <div id="slot-selector-wrap" class="selectors-stack" hidden>
-          <label class="ctrl-field">
-            <span class="pref-label" id="ui-slot-label">Slot de partida</span>
-            <select id="slot-select" aria-labelledby="ui-slot-label"></select>
-          </label>
-        </div>
-
-        <div class="ctrl-actions">
-          <button type="button" id="reload-btn" class="btn btn-ghost" hidden>
-            <svg class="ico"><use href="#ico-refresh"/></svg>
-            <span id="ui-reload-txt">Recargar</span>
-          </button>
-          <label class="btn btn-crimson upload-btn">
-            <svg class="ico"><use href="#ico-upload"/></svg>
-            <span id="ui-load-txt">Cargar .sav</span>
-            <input type="file" id="file-upload" accept=".sav" hidden>
-          </label>
-          <button type="button" id="export-btn" class="btn btn-ghost" hidden>
-            <span id="ui-export-txt">Copiar resumen</span>
-          </button>
-        </div>
-      </div>
     </aside>
 
+    <!-- Main Editorial Canvas -->
     <main class="workspace">
       <div id="error-banner" class="error-banner" role="alert" hidden></div>
-
-      <!-- Public / Browser Landing screen when no save is loaded yet -->
       <section id="landing-screen" class="landing-screen" hidden></section>
 
       <div id="panels-container" hidden>
@@ -235,6 +249,43 @@
       </div>
     </main>
   </div>
+
+  <!-- Native Modals & Detail Drawer (light-dismiss + scroll containment) -->
+  <dialog id="detail-dialog" class="drawer-dialog" closedby="any" aria-labelledby="detail-title">
+    <div class="dialog-head">
+      <div>
+        <div class="dialog-kicker" id="detail-kicker"></div>
+        <h2 class="dialog-title" id="detail-title"></h2>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="btn btn-ghost btn-sm" id="detail-close-btn">Cerrar</button>
+      </form>
+    </div>
+    <div class="dialog-body" id="detail-body"></div>
+  </dialog>
+
+  <dialog id="search-dialog" class="modal-dialog" closedby="any" aria-labelledby="search-title">
+    <div class="dialog-head">
+      <h2 class="dialog-title" id="search-title">Búsqueda rápida</h2>
+      <form method="dialog">
+        <button type="submit" class="btn btn-ghost btn-sm" id="search-close-btn">Esc</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <input type="search" id="global-search-input" class="global-search-input" placeholder="Busca jefes, armas, misiones…">
+      <div id="global-search-results" class="search-results"></div>
+    </div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="modal-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="dialog-head">
+      <h2 class="dialog-title" id="settings-title">Ajustes y Utilidades</h2>
+      <form method="dialog">
+        <button type="submit" class="btn btn-ghost btn-sm" id="settings-close-btn">Cerrar</button>
+      </form>
+    </div>
+    <div class="dialog-body" id="settings-body"></div>
+  </dialog>
 
   <div id="drop-overlay" class="drop-overlay" hidden>
     <div class="drop-box" id="ui-drop-text">Suelta tu PBZSaveGame.sav para analizarlo localmente en tu navegador</div>
