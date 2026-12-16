@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Phantom Blade Zero · Save Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Inline SVG icon sprite (1.5px strokes, zero hand-drawn clutter) -->
+  <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true">
+    <symbol id="ico-crest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.5 3.5 20 3l-.5 5.5-9.5 9.5-4-4 9.5-9.5Z"/>
+      <path d="m7 13 4 4"/>
+      <path d="m4 20 3-3"/>
+      <path d="m4 4 4 4"/>
+    </symbol>
+    <symbol id="ico-summary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5"/>
+    </symbol>
+    <symbol id="ico-bosses" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3a7 7 0 0 0-7 7v3a3 3 0 0 0 3 3h1v3h6v-3h1a3 3 0 0 0 3-3v-3a7 7 0 0 0-7-7Z"/>
+      <circle cx="9.5" cy="10.5" r="1"/>
+      <circle cx="14.5" cy="10.5" r="1"/>
+    </symbol>
+    <symbol id="ico-arsenal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.5 17.5 3 6V3h3l11.5 11.5"/>
+      <path d="M13 19l6-6"/>
+      <path d="m16 16 4 4"/>
+      <path d="m19 21 2-2"/>
+      <path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/>
+      <path d="m5 14 4 4"/>
+      <path d="m7 17-3 3"/>
+      <path d="m3 19 2 2"/>
+    </symbol>
+    <symbol id="ico-quests" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/>
+      <path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+    </symbol>
+    <symbol id="ico-codex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+    </symbol>
+    <symbol id="ico-inventory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+      <path d="m3.3 7 8.7 5 8.7-5"/>
+      <path d="M12 22V12"/>
+    </symbol>
+    <symbol id="ico-achievements" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+      <path d="M4 22h16"/>
+      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+    </symbol>
+    <symbol id="ico-raw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="16 18 22 12 16 6"/>
+      <polyline points="8 6 2 12 8 18"/>
+    </symbol>
+    <symbol id="ico-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/>
+      <line x1="12" y1="3" x2="12" y2="15"/>
+    </symbol>
+    <symbol id="ico-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+      <path d="M3 3v5h5"/>
+      <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+      <path d="M16 16h5v5"/>
+    </symbol>
+    <symbol id="ico-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    </symbol>
+    <symbol id="ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="ico-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+      <path d="M12 9v4"/>
+      <path d="M12 17h.01"/>
+    </symbol>
+  </svg>
+
+  <div class="layout-root">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="crest-box" aria-hidden="true">
+          <svg class="ico"><use href="#ico-crest"/></svg>
+        </div>
+        <div class="brand-meta">
+          <div class="brand-title" id="ui-brand-title">Phantom Blade Zero</div>
+          <div class="brand-sub-row">
+            <span id="ui-brand-sub">Save Analyzer</span>
+            <span class="pill-readonly" id="ui-readonly">Solo lectura</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-wrap" aria-label="Navegación principal">
+        <div class="tablist" role="tablist" aria-label="Secciones del análisis">
+          <button type="button" role="tab" id="tab-summary" aria-selected="true" tabindex="0">
+            <svg class="ico"><use href="#ico-summary"/></svg>
+            <span class="tab-label" data-i18n="tabs.summary">Resumen</span>
+            <span class="tab-badge" id="badge-summary"></span>
+          </button>
+          <button type="button" role="tab" id="tab-bosses" aria-selected="false" tabindex="-1">
+            <svg class="ico"><use href="#ico-bosses"/></svg>
+            <span class="tab-label" data-i18n="tabs.bosses">Jefes</span>
+            <span class="tab-badge" id="badge-bosses"></span>
+          </button>
+          <button type="button" role="tab" id="tab-arsenal" aria-selected="false" tabindex="-1">
+            <svg class="ico"><use href="#ico-arsenal"/></svg>
+            <span class="tab-label" data-i18n="tabs.arsenal">Arsenal</span>
+            <span class="tab-badge" id="badge-arsenal"></span>
+          </button>
+          <button type="button" role="tab" id="tab-quests" aria-selected="false" tabindex="-1">
+            <svg class="ico"><use href="#ico-quests"/></svg>
+            <span class="tab-label" data-i18n="tabs.quests">Misiones y Perdibles</span>
+            <span class="tab-badge" id="badge-quests"></span>
+          </button>
+          <button type="button" role="tab" id="tab-codex" aria-selected="false" tabindex="-1">
+            <svg class="ico"><use href="#ico-codex"/></svg>
+            <span class="tab-label" data-i18n="tabs.codex">Códice</span>
+            <span class="tab-badge" id="badge-codex"></span>
+          </button>
+          <button type="button" role="tab" id="tab-inventory" aria-selected="false" tabindex="-1">
+            <svg class="ico"><use href="#ico-inventory"/></svg>
+            <span class="tab-label" data-i18n="tabs.inventory">Inventario</span>
+            <span class="tab-badge" id="badge-inventory"></span>
+          </button>
+          <button type="button" role="tab" id="tab-achievements" aria-selected="false" tabindex="-1">
+            <svg class="ico"><use href="#ico-achievements"/></svg>
+            <span class="tab-label" data-i18n="tabs.achievements">Logros</span>
+            <span class="tab-badge" id="badge-achievements"></span>
+          </button>
+          <button type="button" role="tab" id="tab-raw" aria-selected="false" tabindex="-1">
+            <svg class="ico"><use href="#ico-raw"/></svg>
+            <span class="tab-label" data-i18n="tabs.raw">JSON</span>
+            <span class="tab-badge" id="badge-raw"></span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-prefs">
+        <div class="pref-block">
+          <div class="pref-label" id="ui-spoiler-label">Modo Spoilers</div>
+          <div class="segmented" role="group" aria-labelledby="ui-spoiler-label" id="spoiler-toggle">
+            <button type="button" class="seg-btn" data-spoiler="strict" aria-pressed="true">Sin Spoilers</button>
+            <button type="button" class="seg-btn" data-spoiler="visited" aria-pressed="false">Visitadas</button>
+            <button type="button" class="seg-btn" data-spoiler="all" aria-pressed="false">Ver Todo</button>
+          </div>
+        </div>
+
+        <div class="pref-block pref-inline">
+          <span class="pref-label" id="ui-lang-label">Idioma</span>
+          <div class="segmented" role="group" aria-labelledby="ui-lang-label" id="lang-toggle">
+            <button type="button" class="seg-btn" data-lang="es" aria-pressed="true">ES</button>
+            <button type="button" class="seg-btn" data-lang="en" aria-pressed="false">EN</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-controls">
+        <div class="source-status" id="save-source-label">Cargando…</div>
+
+        <div id="local-selectors" class="selectors-stack" hidden>
+          <label class="ctrl-field">
+            <span class="pref-label" id="ui-file-label">Archivo guardado</span>
+            <select id="file-select" aria-labelledby="ui-file-label"></select>
+          </label>
+        </div>
+
+        <div id="slot-selector-wrap" class="selectors-stack" hidden>
+          <label class="ctrl-field">
+            <span class="pref-label" id="ui-slot-label">Slot de partida</span>
+            <select id="slot-select" aria-labelledby="ui-slot-label"></select>
+          </label>
+        </div>
+
+        <div class="ctrl-actions">
+          <button type="button" id="reload-btn" class="btn btn-ghost" hidden>
+            <svg class="ico"><use href="#ico-refresh"/></svg>
+            <span id="ui-reload-txt">Recargar</span>
+          </button>
+          <label class="btn btn-crimson upload-btn">
+            <svg class="ico"><use href="#ico-upload"/></svg>
+            <span id="ui-load-txt">Cargar .sav</span>
+            <input type="file" id="file-upload" accept=".sav" hidden>
+          </label>
+          <button type="button" id="export-btn" class="btn btn-ghost" hidden>
+            <span id="ui-export-txt">Copiar resumen</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+      <!-- Public / Browser Landing screen when no save is loaded yet -->
+      <section id="landing-screen" class="landing-screen" hidden></section>
+
+      <div id="panels-container" hidden>
+        <div role="tabpanel" id="panel-summary" aria-labelledby="tab-summary" tabindex="0">
+          <div class="panel-inner" id="summary-content"></div>
+        </div>
+        <div role="tabpanel" id="panel-bosses" aria-labelledby="tab-bosses" hidden="until-found">
+          <div class="panel-inner" id="bosses-content"></div>
+        </div>
+        <div role="tabpanel" id="panel-arsenal" aria-labelledby="tab-arsenal" hidden="until-found">
+          <div class="panel-inner" id="arsenal-content"></div>
+        </div>
+        <div role="tabpanel" id="panel-quests" aria-labelledby="tab-quests" hidden="until-found">
+          <div class="panel-inner" id="quests-content"></div>
+        </div>
+        <div role="tabpanel" id="panel-codex" aria-labelledby="tab-codex" hidden="until-found">
+          <div class="panel-inner" id="codex-content"></div>
+        </div>
+        <div role="tabpanel" id="panel-inventory" aria-labelledby="tab-inventory" hidden="until-found">
+          <div class="panel-inner" id="inventory-content"></div>
+        </div>
+        <div role="tabpanel" id="panel-achievements" aria-labelledby="tab-achievements" hidden="until-found">
+          <div class="panel-inner" id="achievements-content"></div>
+        </div>
+        <div role="tabpanel" id="panel-raw" aria-labelledby="tab-raw" hidden="until-found">
+          <div class="panel-inner" id="raw-content"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="drop-overlay" class="drop-overlay" hidden>
+    <div class="drop-box" id="ui-drop-text">Suelta tu PBZSaveGame.sav para analizarlo localmente en tu navegador</div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
