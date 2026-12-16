@@ -1,4 +1,4 @@
-// Shared pure-ES save analysis engine v3.0 (runs identically in browser & Node.js)
+// Shared pure-ES save analysis engine (runs identically in browser & Node.js)
 
 const CJK_RE = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/;
 

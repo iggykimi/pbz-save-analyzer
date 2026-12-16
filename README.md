@@ -11,7 +11,7 @@ A **100% read-only, spoiler-safe** save file analyzer and 100% completion tracke
 
 ---
 
-## Features (v3.0)
+## Features
 
 - **100% Client-Side & Read-Only:** Decrypts `PBZS v3` containers (`AES-256-GCM`) and decompresses Oodle slots via WebAssembly (`oozextract`) directly in memory. Zero uploads, zero risk of save corruption.
 - **Equipped Loadout Showcase:** Inspect your active Main Weapons (and currently drawn blade), Shaqi Weapons, Accessory Talismans, and equipped Top/Bottom Medicines right on the Overview — each clickable for full specs.
@@ -58,7 +58,7 @@ A **100% read-only, spoiler-safe** save file analyzer and 100% completion tracke
 
 ## Resumen en Español
 
-**Phantom Blade Zero Save Analyzer v3.0** es una herramienta web **100% de solo lectura y libre de spoilers** para analizar tu partida (`PBZSaveGame.sav`):
+**Phantom Blade Zero Save Analyzer** es una herramienta web **100% de solo lectura y libre de spoilers** para analizar tu partida (`PBZSaveGame.sav`):
 - Accede directamente desde **[iggykimi.github.io/pbz-save-analyzer](https://iggykimi.github.io/pbz-save-analyzer/)** sin instalar ni clonar nada (también instalable como PWA offline).
 - **Equipamiento actual:** Armas principales (con arma activa destacada), armas Shaqi, amuletos y medicinas equipadas.
 - **Máquina del Tiempo en navegador y local:** Detecta en qué slot del mismo `.sav` (o backup local) seguía viva una misión fallida, con cambio de slot en un clic.
