@@ -13,3 +13,8 @@ This project builds on MIT-licensed open-source components and community researc
    - Source: https://github.com/B1lli/pbz-save-rescue
    - Used for:
      - Quest metadata reference (`questNames.json`) and Narrative branch semantics (`BranchLocked` / `QC_Failed` missable quest tracking).
+
+3. **pbz-companion (`HiAriesZhou/pbz-companion`)** — MIT License
+   - Source: https://github.com/HiAriesZhou/pbz-companion
+   - Used for:
+     - Official Steam API achievement ID index (`ACH_001`–`ACH_066`, App ID `4115450`), hidden/missable flags, and quest cross-references (`docs/catalogs/achievements.json`).

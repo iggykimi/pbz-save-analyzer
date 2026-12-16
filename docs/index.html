@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -101,6 +101,15 @@
     <symbol id="ico-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
     </symbol>
+    <symbol id="ico-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+    </symbol>
+    <symbol id="ico-kofi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
+    </symbol>
+    <symbol id="ico-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+    </symbol>
   </svg>
 
   <header class="command-bar">
@@ -110,15 +119,15 @@
         <span class="cmd-title">PHANTOM BLADE ZERO</span>
         <span class="cmd-sub">
           <span class="dot-jade" aria-hidden="true"></span>
-          <span id="ui-readonly">Solo lectura</span>
-          <span id="save-source-label" class="cmd-source">· Cargando…</span>
+          <span id="ui-readonly">Read-Only</span>
+          <span id="save-source-label" class="cmd-source">· Loading…</span>
         </span>
       </div>
     </div>
 
     <div class="cmd-controls">
       <div id="local-selectors" class="cmd-select-group" hidden>
-        <label class="sr-only" for="file-select" id="ui-file-label">Archivo</label>
+        <label class="sr-only" for="file-select" id="ui-file-label">Save File</label>
         <select id="file-select" class="cmd-select" aria-labelledby="ui-file-label"></select>
       </div>
       <div id="slot-selector-wrap" class="cmd-select-group" hidden>
@@ -126,28 +135,28 @@
         <select id="slot-select" class="cmd-select" aria-labelledby="ui-slot-label"></select>
       </div>
 
-      <button type="button" id="reload-btn" class="btn btn-icon" hidden title="Recargar">
+      <button type="button" id="reload-btn" class="btn btn-icon" hidden title="Reload">
         <svg class="ico"><use href="#ico-refresh"/></svg>
-        <span class="hide-sm" id="ui-reload-txt">Recargar</span>
+        <span class="hide-sm" id="ui-reload-txt">Reload</span>
       </button>
 
       <label class="btn btn-crimson upload-btn">
         <svg class="ico"><use href="#ico-upload"/></svg>
-        <span id="ui-load-txt">Cargar .sav</span>
+        <span id="ui-load-txt">Load .sav</span>
         <input type="file" id="file-upload" accept=".sav" hidden>
       </label>
 
       <button type="button" id="quick-search-btn" class="btn btn-ghost" hidden>
         <svg class="ico"><use href="#ico-search"/></svg>
-        <span class="hide-md" id="ui-search-txt">Buscar (Ctrl+K)</span>
+        <span class="hide-md" id="ui-search-txt">Search (Ctrl+K)</span>
       </button>
 
       <button type="button" id="share-png-btn" class="btn btn-ghost" hidden>
         <svg class="ico"><use href="#ico-share"/></svg>
-        <span class="hide-md" id="ui-share-txt">Tarjeta PNG</span>
+        <span class="hide-md" id="ui-share-txt">Share PNG</span>
       </button>
 
-      <button type="button" id="settings-btn" class="btn btn-icon" aria-label="Ajustes">
+      <button type="button" id="settings-btn" class="btn btn-icon" aria-label="Settings">
         <svg class="ico"><use href="#ico-gear"/></svg>
       </button>
     </div>
@@ -155,16 +164,16 @@
 
   <div class="layout-root">
     <aside class="rail">
-      <nav class="rail-nav" aria-label="Navegación principal">
-        <div class="tablist" role="tablist" aria-label="Secciones del análisis">
+      <nav class="rail-nav" aria-label="Primary navigation">
+        <div class="tablist" role="tablist" aria-label="Analysis sections">
           <button type="button" role="tab" id="tab-summary" aria-selected="true" tabindex="0">
             <svg class="ico"><use href="#ico-summary"/></svg>
-            <span class="tab-label" data-i18n="tabs.summary">Resumen</span>
+            <span class="tab-label" data-i18n="tabs.summary">Overview</span>
             <span class="tab-badge" id="badge-summary"></span>
           </button>
           <button type="button" role="tab" id="tab-bosses" aria-selected="false" tabindex="-1">
             <svg class="ico"><use href="#ico-bosses"/></svg>
-            <span class="tab-label" data-i18n="tabs.bosses">Jefes</span>
+            <span class="tab-label" data-i18n="tabs.bosses">Bosses</span>
             <span class="tab-badge" id="badge-bosses"></span>
           </button>
           <button type="button" role="tab" id="tab-arsenal" aria-selected="false" tabindex="-1">
@@ -174,22 +183,22 @@
           </button>
           <button type="button" role="tab" id="tab-quests" aria-selected="false" tabindex="-1">
             <svg class="ico"><use href="#ico-quests"/></svg>
-            <span class="tab-label" data-i18n="tabs.quests">Misiones</span>
+            <span class="tab-label" data-i18n="tabs.quests">Quests</span>
             <span class="tab-badge" id="badge-quests"></span>
           </button>
           <button type="button" role="tab" id="tab-codex" aria-selected="false" tabindex="-1">
             <svg class="ico"><use href="#ico-codex"/></svg>
-            <span class="tab-label" data-i18n="tabs.codex">Códice</span>
+            <span class="tab-label" data-i18n="tabs.codex">Codex</span>
             <span class="tab-badge" id="badge-codex"></span>
           </button>
           <button type="button" role="tab" id="tab-inventory" aria-selected="false" tabindex="-1">
             <svg class="ico"><use href="#ico-inventory"/></svg>
-            <span class="tab-label" data-i18n="tabs.inventory">Inventario</span>
+            <span class="tab-label" data-i18n="tabs.inventory">Inventory</span>
             <span class="tab-badge" id="badge-inventory"></span>
           </button>
           <button type="button" role="tab" id="tab-achievements" aria-selected="false" tabindex="-1">
             <svg class="ico"><use href="#ico-achievements"/></svg>
-            <span class="tab-label" data-i18n="tabs.achievements">Logros</span>
+            <span class="tab-label" data-i18n="tabs.achievements">Achievements</span>
             <span class="tab-badge" id="badge-achievements"></span>
           </button>
           <button type="button" role="tab" id="tab-raw" aria-selected="false" tabindex="-1">
@@ -202,20 +211,31 @@
 
       <div class="rail-prefs">
         <div class="pref-block">
-          <div class="pref-label" id="ui-spoiler-label">Modo Spoilers</div>
+          <div class="pref-label" id="ui-spoiler-label">Spoiler Mode</div>
           <div class="segmented" role="group" aria-labelledby="ui-spoiler-label">
-            <button type="button" class="seg-btn" data-spoiler="strict" aria-pressed="true">Sin Spoilers</button>
-            <button type="button" class="seg-btn" data-spoiler="visited" aria-pressed="false">Visitadas</button>
-            <button type="button" class="seg-btn" data-spoiler="all" aria-pressed="false">Ver Todo</button>
+            <button type="button" class="seg-btn" data-spoiler="strict" aria-pressed="true">Spoiler-Free</button>
+            <button type="button" class="seg-btn" data-spoiler="visited" aria-pressed="false">Visited Only</button>
+            <button type="button" class="seg-btn" data-spoiler="all" aria-pressed="false">Show All</button>
           </div>
         </div>
 
         <div class="pref-block pref-inline">
-          <span class="pref-label" id="ui-lang-label">Idioma</span>
+          <span class="pref-label" id="ui-lang-label">Language</span>
           <div class="segmented" role="group" aria-labelledby="ui-lang-label">
-            <button type="button" class="seg-btn" data-lang="es" aria-pressed="true">ES</button>
-            <button type="button" class="seg-btn" data-lang="en" aria-pressed="false">EN</button>
+            <button type="button" class="seg-btn" data-lang="en" aria-pressed="true">EN</button>
+            <button type="button" class="seg-btn" data-lang="es" aria-pressed="false">ES</button>
           </div>
+        </div>
+
+        <div class="rail-links">
+          <a href="https://github.com/iggykimi/pbz-save-analyzer" target="_blank" rel="noopener noreferrer" class="rail-link-btn" id="ui-star-link">
+            <svg class="ico"><use href="#ico-star"/></svg>
+            <span>Star on GitHub</span>
+          </a>
+          <a href="https://ko-fi.com/iggykimi" target="_blank" rel="noopener noreferrer" class="rail-link-btn is-kofi" id="ui-kofi-link">
+            <svg class="ico"><use href="#ico-kofi"/></svg>
+            <span>Ko-fi</span>
+          </a>
         </div>
       </div>
     </aside>
@@ -261,7 +281,7 @@
         <h2 class="dialog-title" id="detail-title"></h2>
       </div>
       <form method="dialog">
-        <button type="submit" class="btn btn-ghost btn-sm" id="detail-close-btn">Cerrar</button>
+        <button type="submit" class="btn btn-ghost btn-sm" id="detail-close-btn">Close</button>
       </form>
     </div>
     <div class="dialog-body" id="detail-body"></div>
@@ -269,22 +289,22 @@
 
   <dialog id="search-dialog" class="modal-dialog" closedby="any" aria-labelledby="search-title">
     <div class="dialog-head">
-      <h2 class="dialog-title" id="search-title">Búsqueda rápida</h2>
+      <h2 class="dialog-title" id="search-title">Quick Search</h2>
       <form method="dialog">
         <button type="submit" class="btn btn-ghost btn-sm">Esc</button>
       </form>
     </div>
     <div class="dialog-body">
-      <input type="search" id="global-search-input" class="global-search-input" placeholder="Busca jefes, armas, misiones…">
+      <input type="search" id="global-search-input" class="global-search-input" placeholder="Search bosses, gear, quests, achievements…">
       <div id="global-search-results" class="search-results"></div>
     </div>
   </dialog>
 
   <dialog id="share-dialog" class="modal-dialog share-modal" closedby="any" aria-labelledby="share-title">
     <div class="dialog-head">
-      <h2 class="dialog-title" id="share-title">Tarjeta de Progreso</h2>
+      <h2 class="dialog-title" id="share-title">Progress Card</h2>
       <form method="dialog">
-        <button type="submit" class="btn btn-ghost btn-sm" id="share-close-btn">Cerrar</button>
+        <button type="submit" class="btn btn-ghost btn-sm" id="share-close-btn">Close</button>
       </form>
     </div>
     <div class="dialog-body" id="share-body"></div>
@@ -292,16 +312,16 @@
 
   <dialog id="settings-dialog" class="modal-dialog" closedby="any" aria-labelledby="settings-title">
     <div class="dialog-head">
-      <h2 class="dialog-title" id="settings-title">Ajustes y Utilidades</h2>
+      <h2 class="dialog-title" id="settings-title">Settings & Utilities</h2>
       <form method="dialog">
-        <button type="submit" class="btn btn-ghost btn-sm" id="settings-close-btn">Cerrar</button>
+        <button type="submit" class="btn btn-ghost btn-sm" id="settings-close-btn">Close</button>
       </form>
     </div>
     <div class="dialog-body" id="settings-body"></div>
   </dialog>
 
   <div id="drop-overlay" class="drop-overlay" hidden>
-    <div class="drop-box" id="ui-drop-text">Suelta tu PBZSaveGame.sav para analizarlo localmente en tu navegador</div>
+    <div class="drop-box" id="ui-drop-text">Drop your PBZSaveGame.sav to analyze locally in your browser</div>
   </div>
 
   <script type="module" src="./app.js"></script>

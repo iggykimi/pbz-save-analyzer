@@ -24,6 +24,7 @@ function loadCatalogs() {
     codexMemories: read('codexMemories.json'),
     codexMaps: read('codexMaps.json'),
     translations: read('translations.json'),
+    achievements: read('achievements.json'),
   };
 }
 
@@ -385,7 +386,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && pathname === '/api/analyze') {
       const uploadId = url.searchParams.get('uploadId');
       const slotName = url.searchParams.get('slot');
-      const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'es';
+      const lang = url.searchParams.get('lang') === 'es' ? 'es' : 'en';
 
       if (uploadId) {
         const entry = uploadCache.get(uploadId);
@@ -401,12 +402,12 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && pathname === '/api/regrets-timeline') {
-      const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'es';
+      const lang = url.searchParams.get('lang') === 'es' ? 'es' : 'en';
       return sendJson(res, 200, buildRegretsTimeline(lang));
     }
 
     if (req.method === 'GET' && pathname === '/api/session-diff') {
-      const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'es';
+      const lang = url.searchParams.get('lang') === 'es' ? 'es' : 'en';
       const base = url.searchParams.get('base');
       const target = url.searchParams.get('target');
       const baseSlot = url.searchParams.get('baseSlot');
@@ -418,7 +419,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readRequestBody(req, MAX_UPLOAD_BYTES);
       const filename = url.searchParams.get('name') || 'uploaded.sav';
       const slotName = url.searchParams.get('slot');
-      const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'es';
+      const lang = url.searchParams.get('lang') === 'es' ? 'es' : 'en';
       const parsed = parseSaveBuffer(body);
       const uploadId = crypto.randomUUID();
       if (uploadCache.size >= 5) uploadCache.delete(uploadCache.keys().next().value);

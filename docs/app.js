@@ -14,10 +14,11 @@ const initialSpoiler = ['strict', 'visited', 'all'].includes(urlSpoiler)
       ? localStorage.getItem(STORAGE_SPOILER)
       : 'strict');
 
-const browserLang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
-const initialLang = ['es', 'en'].includes(localStorage.getItem(STORAGE_LANG))
-  ? localStorage.getItem(STORAGE_LANG)
-  : browserLang;
+const urlLang = urlParams.get('lang');
+const savedLang = localStorage.getItem(STORAGE_LANG);
+const initialLang = ['es', 'en'].includes(urlLang)
+  ? urlLang
+  : (['es', 'en'].includes(savedLang) ? savedLang : 'en');
 
 const state = {
   mode: 'detecting',
@@ -42,6 +43,7 @@ const state = {
     bossesStatus: 'all',
     bossesSort: 'campaign',
     bossesView: 'cards',
+    bossesChartMode: 'deaths',
     bossesRegion: 'all',
     bossesSearch: '',
     arsenalCat: 'main-weapon',
@@ -57,6 +59,9 @@ const state = {
     codexSearch: '',
     invGroup: 'all',
     invSearch: '',
+    achStatus: 'all',
+    achCategory: 'all',
+    achSearch: '',
     rawSlot: null,
     rawKey: 'PBZGameSystem',
     rawSearch: '',
@@ -103,7 +108,7 @@ const els = {
   raw: document.getElementById('raw-content'),
 };
 
-function t() { return UI_TEXT[state.lang] || UI_TEXT.es; }
+function t() { return UI_TEXT[state.lang] || UI_TEXT.en; }
 
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -212,6 +217,10 @@ function updateStaticChrome() {
   document.getElementById('search-title').textContent = txt.searchModal.title;
   document.getElementById('share-title').textContent = txt.shareModal.title;
   document.getElementById('settings-title').textContent = txt.settingsModal.title;
+  const starSpan = document.querySelector('#ui-star-link span');
+  if (starSpan) starSpan.textContent = txt.starRepo;
+  const kofiSpan = document.querySelector('#ui-kofi-link span');
+  if (kofiSpan) kofiSpan.textContent = txt.kofiBtn;
   els.globalSearchInput.placeholder = txt.searchModal.placeholder;
 
   const spoilerLabels = { strict: txt.spoilerStrict, visited: txt.spoilerVisited, all: txt.spoilerAll };
@@ -296,17 +305,61 @@ async function switchToSlot(slotName) {
   }
 }
 
-// Rich Detail Drawer
-function openDetailDrawer({ kicker, title, rows, wikiQuery, extraSection = null }) {
+function formatQuestBranchStatus(branchType) {
+  const txt = t().quests;
+  if (branchType === 'BranchCompleted') return { cls: 'ok', label: txt.branchOk };
+  if (branchType === 'BranchActivating') return { cls: 'active', label: txt.branchActive };
+  if (branchType === 'BranchLocked') return { cls: 'locked', label: txt.branchLocked };
+  if (branchType === 'None') return { cls: '', label: txt.branchNone };
+  return { cls: '', label: branchType };
+}
+
+// Rich Detail Drawer (stat strip + clean dl specs + wrapping Copy ID)
+function openDetailDrawer({ kicker, title, summaryStats = [], specs = [], internalId = null, wikiQuery, extraSection = null }) {
   const dTxt = t().drawer;
   els.detailKicker.textContent = kicker;
   els.detailTitle.textContent = title;
 
-  const kvGrid = h(
-    'div',
-    { class: 'highlights-grid' },
-    rows.map(([k, v]) => h('div', { class: 'hl-metric' }, h('div', { class: 'hl-label' }, k), h('div', { class: 'hl-val' }, v))),
-  );
+  const summaryEl = summaryStats.length
+    ? h(
+        'div',
+        { class: 'stat-strip' },
+        summaryStats.map(([k, v, cls]) =>
+          h('div', { class: 'stat-cell' }, h('span', { class: 'stat-label' }, k), h('span', { class: `stat-val num ${cls || ''}` }, v)),
+        ),
+      )
+    : null;
+
+  const specListEl = specs.length
+    ? h(
+        'dl',
+        { class: 'spec-list' },
+        specs.map(([k, v]) =>
+          h('div', { class: 'spec-row' }, h('dt', { class: 'spec-key' }, k), h('dd', { class: 'spec-val' }, v)),
+        ),
+      )
+    : null;
+
+  const idBoxEl = internalId
+    ? h(
+        'div',
+        { class: 'id-copy-box' },
+        h(
+          'div',
+          { class: 'id-copy-head' },
+          h('span', { class: 'spec-key' }, dTxt.idLabel),
+          h('button', {
+            type: 'button',
+            class: 'btn btn-ghost btn-sm',
+            onClick: async (e) => {
+              await navigator.clipboard.writeText(internalId);
+              e.currentTarget.textContent = `${t().copied} ✓`;
+            },
+          }, svgIcon('ico-copy'), dTxt.copyId),
+        ),
+        h('code', { class: 'id-code mono' }, internalId),
+      )
+    : null;
 
   const wikiUrl = `https://phantombladezero.wiki.fextralife.com/Search?q=${encodeURIComponent(wikiQuery)}`;
   const mapUrl = `https://mapgenie.io/phantom-blade-zero/maps/world?search=${encodeURIComponent(wikiQuery)}`;
@@ -317,22 +370,26 @@ function openDetailDrawer({ kicker, title, rows, wikiQuery, extraSection = null 
     h('a', { href: mapUrl, target: '_blank', rel: 'noopener noreferrer', class: 'btn btn-ghost' }, svgIcon('ico-external'), dTxt.mapBtn),
   );
 
-  clearAndAppend(els.detailBody, kvGrid, extraSection, extRow);
+  clearAndAppend(els.detailBody, summaryEl, specListEl, extraSection, idBoxEl, extRow);
   els.detailDialog.showModal();
 }
 
 function openBossDetail(b) {
   const txt = t().bosses;
-  const rows = [
-    [txt.region, b.mapName],
-    [txt.status, b.firstTry ? `${txt.defeated} (${txt.firstTry})` : (b.defeated ? txt.defeated : (b.attempted ? txt.attempted : txt.pending))],
-    [txt.kills, String(b.totalKills)],
-    [txt.deaths, String(b.totalDeaths)],
-    [txt.bestTime, formatMs(b.bestTimeMs)],
-    [t().drawer.idLabel, b.bossId],
+  const statusText = b.firstTry ? `${txt.defeated} (${txt.firstTry})` : (b.defeated ? txt.defeated : (b.attempted ? txt.attempted : txt.pending));
+  const summaryStats = [
+    [txt.kills, String(b.totalKills), b.defeated ? 'is-jade' : ''],
+    [txt.deaths, String(b.totalDeaths), b.totalDeaths > 0 ? 'is-accent' : ''],
+    [txt.bestTime, formatMs(b.bestTimeMs), 'is-gold'],
   ];
-  for (const rec of b.records) rows.push([rec.difficultyLabel, `${rec.killCount}W / ${rec.deathCount}D (${formatMs(rec.bestTimeMs)})`]);
-  openDetailDrawer({ kicker: txt.title, title: b.name, rows, wikiQuery: b.name });
+  const specs = [
+    [txt.region, b.mapName],
+    [txt.status, b.isCodexBoss ? statusText : `${statusText} · ${txt.extraEncounterBadge}`],
+  ];
+  for (const rec of b.records) {
+    specs.push([rec.difficultyLabel, `${rec.killCount}W / ${rec.deathCount}D (${formatMs(rec.bestTimeMs)})`]);
+  }
+  openDetailDrawer({ kicker: txt.title, title: b.name, summaryStats, specs, internalId: b.bossId, wikiQuery: b.name });
 }
 
 function openEquipmentDetail(item, catLabel) {
@@ -341,11 +398,13 @@ function openEquipmentDetail(item, catLabel) {
     kicker: catLabel,
     title: item.name,
     wikiQuery: item.name,
-    rows: [
-      [t().drawer.idLabel, item.id],
-      [txt.level, `${item.owned ? item.level : 0} / ${item.maxLevel}`],
-      [txt.soulTemper, item.snapSoul ? '✓' : '—'],
-      [txt.equippedBadge, item.isActiveMain ? txt.activeBadge : (item.equipped ? '✓' : '—')],
+    internalId: item.id,
+    summaryStats: [
+      [txt.level, `${item.owned ? item.level : 0} / ${item.maxLevel}`, item.owned && item.level === item.maxLevel ? 'is-gold' : ''],
+      [txt.soulTemper, item.snapSoul ? '✓' : '—', item.snapSoul ? 'is-gold' : ''],
+      [txt.equippedBadge, item.isActiveMain ? txt.activeBadge : (item.equipped ? '✓' : '—'), item.equipped ? 'is-jade' : ''],
+    ],
+    specs: [
       [txt.cycle, item.acquiredCycle !== null ? `${txt.cycle} ${item.acquiredCycle + 1}` : '—'],
       [t().drawer.acquiredLabel, item.acquiredAt ? formatSaveDate(item.acquiredAt) : '—'],
     ],
@@ -361,14 +420,18 @@ function openQuestDetail(q) {
     h(
       'div',
       { class: 'checklist-list' },
-      q.branches.map((b) =>
-        h(
-          'div',
-          { class: 'checklist-row' },
-          h('span', {}, `${txt.branchPrefix} ${b.branchId}`),
-          h('span', { class: 'mono', style: 'color:var(--text-muted)' }, `${b.branchType} · ${b.dirtyTime ? formatSaveDate(b.dirtyTime) : '—'}`),
-        ),
-      ),
+      q.branches.length
+        ? q.branches.map((b) => {
+            const st = formatQuestBranchStatus(b.branchType);
+            const badgeCls = st.cls === 'ok' ? 'badge-jade' : (st.cls === 'active' ? 'badge-gold' : (st.cls === 'locked' ? 'badge-crimson' : 'badge-muted'));
+            return h(
+              'div',
+              { class: 'checklist-row' },
+              h('span', {}, `${txt.branchPrefix} ${b.branchId}`),
+              h('div', { style: 'display:flex;align-items:center;gap:8px;flex:none' }, h('span', { class: 'mono', style: 'font-size:11px;color:var(--text-dim)' }, b.dirtyTime ? formatSaveDate(b.dirtyTime) : '—'), h('span', { class: `badge ${badgeCls}` }, st.label)),
+            );
+          })
+        : h('span', { class: 'entity-sub' }, txt.noBranches),
     ),
     q.salvageInfo?.lastSalvageSlot
       ? h(
@@ -385,9 +448,10 @@ function openQuestDetail(q) {
     kicker: q.typeLabel,
     title: q.displayName,
     wikiQuery: q.displayName,
-    rows: [
-      [t().drawer.idLabel, q.shortName],
+    internalId: q.shortName,
+    specs: [
       [t().bosses.status, q.isFailed ? txt.failedBadge : (q.hasLockedBranch ? txt.lockedBadge : (q.completion === 'QC_Started' ? txt.activeBadge : txt.okBadge))],
+      [t().drawer.branchesList, `${q.branchSummary?.done ?? 0}/${q.branchSummary?.total ?? q.branches.length} ${txt.branchDoneShort}`],
     ],
     extraSection: branchSection,
   });
@@ -422,12 +486,57 @@ function openCodexDetail(entry, kind) {
     kicker: entry.extra,
     title: entry.name,
     wikiQuery: entry.name,
-    rows: [
-      [t().drawer.idLabel, entry.id],
+    internalId: entry.id,
+    specs: [
       [t().drawer.regionLabel, entry.region],
       [t().bosses.status, entry.owned ? txt.owned : txt.missing],
     ],
     extraSection,
+  });
+}
+
+function openAchievementDetail(ach) {
+  const txt = t().achievements;
+  const progressStr = ach.target ? `${ach.count} / ${ach.target}` : (ach.unlocked ? '✓' : '0 / 1');
+  const specs = [
+    [txt.progressLabel, progressStr],
+    [t().inventory.category, ach.categoryLabel],
+    [t().bosses.status, ach.unlocked ? txt.unlockedBadge : txt.lockedBadge],
+  ];
+
+  const blocks = [];
+  if (ach.blockedByQuests?.length) {
+    for (const blk of ach.blockedByQuests) {
+      blocks.push(
+        h(
+          'div',
+          { class: 'action-strip' },
+          h('strong', {}, `${txt.blockedAlert}: ${blk.displayName}`),
+          blk.salvageSlot
+            ? h('button', { type: 'button', class: 'btn btn-crimson btn-sm', onClick: () => { els.detailDialog.close(); switchToSlot(blk.salvageSlot.slotName); } }, `${t().summary.salvageInSlot}: ${blk.salvageSlot.slotName}`)
+            : null,
+        ),
+      );
+    }
+  }
+  if (ach.elements?.length) {
+    blocks.push(
+      h(
+        'div',
+        { style: 'display:flex;flex-direction:column;gap:8px' },
+        h('strong', { style: 'font-size:12.5px' }, `${txt.elementsList} (${ach.elements.length})`),
+        h('div', { class: 'ach-chip-list' }, ach.elements.map((el) => h('span', { class: 'ach-chip' }, el.name))),
+      ),
+    );
+  }
+
+  openDetailDrawer({
+    kicker: `${ach.categoryLabel}${ach.missable ? ` · ${txt.missableBadge}` : ''}`,
+    title: ach.name,
+    wikiQuery: ach.name,
+    internalId: ach.id,
+    specs: [[t().bosses.status, ach.desc], ...specs],
+    extraSection: blocks.length ? h('div', { style: 'display:flex;flex-direction:column;gap:12px' }, blocks) : null,
   });
 }
 
@@ -539,6 +648,13 @@ function renderQuickSearchResults(query) {
       hits.push({ label: e.name, meta: `${t().codex.enemies} · ${e.mapName}`, onPick: () => { els.searchDialog.close(); openCodexDetail({ ...e, extra: e.enemyTypeLabel, region: e.mapName }, 'enemies'); } });
     }
   }
+  for (const a of global.achievements.items || []) {
+    const achVis = state.spoilerMode === 'all' || a.unlocked || !a.hidden || state.revealedKeys.has(`ach:${a.id}`);
+    if (!achVis) continue;
+    if (`${a.name} ${a.desc} ${a.id}`.toLowerCase().includes(q)) {
+      hits.push({ label: a.name, meta: `${t().tabs.achievements} · ${a.unlocked ? t().achievements.unlockedBadge : t().achievements.lockedBadge}`, onPick: () => { els.searchDialog.close(); openAchievementDetail(a); } });
+    }
+  }
 
   state.searchHits = hits.slice(0, 20);
   if (state.searchHits.length === 0) {
@@ -600,26 +716,26 @@ async function openShareCardModal() {
 
   ctx.fillStyle = '#eef1f7';
   ctx.font = '700 44px "Cinzel", Georgia, serif';
-  ctx.fillText(s.currentMapName.toUpperCase(), 54, 166);
+  ctx.fillText(s.currentMapName.toUpperCase(), 54, 166, 1080);
 
   ctx.fillStyle = '#e5a94c';
   ctx.font = '600 19px "JetBrains Mono", monospace';
-  ctx.fillText(`${txt.cycle} ${s.cycleDisplay} · ${s.difficultyLabel} · ${s.activatedBellsCount} ${txt.bells}`, 54, 204);
+  ctx.fillText(`${txt.cycle} ${s.cycleDisplay} · ${s.difficultyLabel} · ${s.activatedBellsCount} ${txt.bells}`, 54, 204, 1080);
 
   const stats = [
     [txt.playtime, formatDuration(s.gameTimeSeconds)],
     [txt.deaths, String(s.diedTimes)],
-    [t().bosses.defeated, `${b.defeatedCount}/${b.totalCatalogBosses} (${b.firstTryCount} ${t().bosses.firstTry})`],
+    [t().bosses.defeated, `${b.codexDefeatedCount}/${b.totalCatalogBosses} (${b.firstTryCount} ${t().bosses.firstTry})`],
     [txt.daysRemaining, s.remainingDays !== null ? `${s.remainingDays}/66` : '—'],
   ];
   stats.forEach(([lbl, val], i) => {
     const x = 54 + i * 245;
     ctx.fillStyle = '#667085';
     ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(lbl.toUpperCase(), x, 276);
+    ctx.fillText(lbl.toUpperCase(), x, 276, 230);
     ctx.fillStyle = '#eef1f7';
-    ctx.font = '700 26px "JetBrains Mono", monospace';
-    ctx.fillText(val, x, 312);
+    ctx.font = '700 25px "JetBrains Mono", monospace';
+    ctx.fillText(val, x, 312, 230);
   });
 
   // 4 mini progress bars
@@ -628,7 +744,7 @@ async function openShareCardModal() {
     const y = 368 + Math.floor(i / 2) * 58;
     ctx.fillStyle = '#98a3b6';
     ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`${bar.label}: ${bar.current}/${bar.total}`, x, y);
+    ctx.fillText(`${bar.label}: ${bar.current}/${bar.total}`, x, y, 390);
     ctx.fillStyle = 'rgba(255,255,255,0.1)';
     ctx.fillRect(x, y + 10, 390, 8);
     ctx.fillStyle = bar.current === bar.total ? '#2ec486' : '#e03e3e';
@@ -638,10 +754,10 @@ async function openShareCardModal() {
   if (s.nemesis) {
     ctx.fillStyle = '#98a3b6';
     ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`${txt.nemesis}: ${s.nemesis.name} (${s.nemesis.deaths} ${t().bosses.deaths.toLowerCase()})`, 54, 520);
+    ctx.fillText(`${txt.nemesis}: ${s.nemesis.name} (${s.nemesis.deaths} ${t().bosses.deaths.toLowerCase()})`, 54, 520, 870);
   }
   if (s.fastestKill) {
-    ctx.fillText(`${txt.fastestKill}: ${s.fastestKill.name} (${formatMs(s.fastestKill.bestTimeMs)})`, 54, 548);
+    ctx.fillText(`${txt.fastestKill}: ${s.fastestKill.name} (${formatMs(s.fastestKill.bestTimeMs)})`, 54, 548, 870);
   }
 
   // Completion Ring
@@ -710,6 +826,12 @@ function renderLanding() {
         { class: 'dropzone-row' },
         h('div', {}, h('strong', {}, txt.dropPrompt), h('div', { class: 'entity-sub', style: 'margin-top:4px' }, txt.spoilerNote)),
         h('div', { style: 'display:flex;flex-wrap:wrap;gap:10px' }, h('button', { type: 'button', class: 'btn btn-crimson', onClick: () => els.fileUpload.click() }, txt.pickBtn), h('button', { type: 'button', class: 'btn btn-ghost', onClick: loadDemoSave }, txt.demoBtn)),
+      ),
+      h(
+        'div',
+        { class: 'landing-actions' },
+        h('a', { href: 'https://github.com/iggykimi/pbz-save-analyzer', target: '_blank', rel: 'noopener noreferrer', class: 'btn btn-ghost' }, svgIcon('ico-star'), t().starRepo),
+        h('a', { href: 'https://ko-fi.com/iggykimi', target: '_blank', rel: 'noopener noreferrer', class: 'btn btn-kofi' }, svgIcon('ico-kofi'), `Ko-fi · ${t().kofiBtn}`),
       ),
     ),
     h('div', { class: 'path-helper' }, h('strong', {}, txt.whereTitle), h('div', { class: 'path-code-row' }, h('code', {}, txt.wherePath), copyBtn)),
@@ -997,18 +1119,18 @@ function renderSummary() {
     );
   }
 
-  // Combat Highlights
+  // Combat Highlights (clean hairline strip)
   const highlightsSection = h(
     'section',
     { class: 'ed-section' },
     h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, txt.highlightsTitle)),
     h(
       'div',
-      { class: 'highlights-grid' },
-      h('div', { class: 'hl-metric is-accent' }, h('div', { class: 'hl-label' }, txt.nemesis), h('div', { class: 'hl-val' }, s.nemesis ? s.nemesis.name : '—'), h('div', { class: 'hl-sub num' }, s.nemesis ? `${s.nemesis.deaths} ${t().bosses.deaths.toLowerCase()} · ${s.nemesis.mapName}` : '—')),
-      h('div', { class: 'hl-metric is-jade' }, h('div', { class: 'hl-label' }, txt.fastestKill), h('div', { class: 'hl-val num' }, s.fastestKill ? formatMs(s.fastestKill.bestTimeMs) : '—'), h('div', { class: 'hl-sub' }, s.fastestKill ? s.fastestKill.name : '—')),
-      h('div', { class: 'hl-metric is-gold' }, h('div', { class: 'hl-label' }, svgIcon('ico-crown'), t().bosses.firstTryStat), h('div', { class: 'hl-val num' }, `${s.firstTryCount} / ${slot.bosses.defeatedCount}`)),
-      h('div', { class: 'hl-metric' }, h('div', { class: 'hl-label' }, `${txt.bossDeaths} / ${txt.worldDeaths}`), h('div', { class: 'hl-val num' }, `${s.bossDeaths} / ${s.worldDeaths}`)),
+      { class: 'stat-strip' },
+      h('div', { class: 'stat-cell' }, h('span', { class: 'stat-label' }, txt.nemesis), h('div', { class: 'stat-val is-accent' }, s.nemesis ? s.nemesis.name : '—'), h('div', { class: 'stat-sub num' }, s.nemesis ? `${s.nemesis.deaths} ${t().bosses.deaths.toLowerCase()} · ${s.nemesis.mapName}` : '—')),
+      h('div', { class: 'stat-cell' }, h('span', { class: 'stat-label' }, txt.fastestKill), h('div', { class: 'stat-val is-jade num' }, s.fastestKill ? formatMs(s.fastestKill.bestTimeMs) : '—'), h('div', { class: 'stat-sub' }, s.fastestKill ? s.fastestKill.name : '—')),
+      h('div', { class: 'stat-cell' }, h('span', { class: 'stat-label' }, svgIcon('ico-crown'), t().bosses.firstTryStat), h('div', { class: 'stat-val is-gold num' }, `${s.firstTryCount} / ${slot.bosses.defeatedCount}`)),
+      h('div', { class: 'stat-cell' }, h('span', { class: 'stat-label' }, `${txt.bossDeaths} / ${txt.worldDeaths}`), h('div', { class: 'stat-val num' }, `${s.bossDeaths} / ${s.worldDeaths}`)),
     ),
   );
 
@@ -1106,32 +1228,65 @@ function renderBosses() {
 
   const banner = h('section', { class: 'section-banner bosses-bg' }, h('h1', {}, txt.title), h('p', {}, txt.bannerDesc));
 
+  const extraDefeated = Math.max(0, bosses.defeatedCount - (bosses.codexDefeatedCount ?? bosses.defeatedCount));
   const masteryStrip = h(
     'div',
-    { class: 'highlights-grid' },
-    h('div', { class: 'hl-metric is-jade' }, h('div', { class: 'hl-label' }, txt.defeated), h('div', { class: 'hl-val num' }, `${bosses.defeatedCount} / ${bosses.totalCatalogBosses}`)),
-    h('div', { class: 'hl-metric is-gold' }, h('div', { class: 'hl-label' }, svgIcon('ico-crown'), txt.firstTryStat), h('div', { class: 'hl-val num' }, String(bosses.firstTryCount))),
-    h('div', { class: 'hl-metric is-accent' }, h('div', { class: 'hl-label' }, txt.totalKillsStat), h('div', { class: 'hl-val num' }, String(bosses.totalKills))),
-    h('div', { class: 'hl-metric' }, h('div', { class: 'hl-label' }, txt.combinedTimeStat), h('div', { class: 'hl-val num' }, formatMs(bosses.totalBestTimeMs))),
+    { class: 'stat-strip' },
+    h(
+      'div',
+      { class: 'stat-cell' },
+      h('span', { class: 'stat-label' }, `${txt.defeated} (${txt.codexPoolLabel})`),
+      h('div', { class: 'stat-val is-jade num' }, `${bosses.codexDefeatedCount ?? bosses.defeatedCount} / ${bosses.totalCatalogBosses}`),
+      extraDefeated > 0 ? h('div', { class: 'stat-sub num' }, `+${extraDefeated} ${txt.extraEncounterBadge.toLowerCase()}`) : null,
+    ),
+    h('div', { class: 'stat-cell' }, h('span', { class: 'stat-label' }, svgIcon('ico-crown'), txt.firstTryStat), h('div', { class: 'stat-val is-gold num' }, `${bosses.firstTryCount} / ${bosses.defeatedCount}`)),
+    h('div', { class: 'stat-cell' }, h('span', { class: 'stat-label' }, txt.avgDeathsStat), h('div', { class: 'stat-val is-accent num' }, String(bosses.avgDeathsPerDefeated ?? 0)), h('div', { class: 'stat-sub num' }, `${bosses.totalBossDeaths} ${txt.deaths.toLowerCase()}`)),
+    h('div', { class: 'stat-cell' }, h('span', { class: 'stat-label' }, txt.combinedTimeStat), h('div', { class: 'stat-val num' }, formatMs(bosses.totalBestTimeMs))),
   );
 
-  const maxDeaths = Math.max(1, ...(bosses.topHardestBosses || []).map((x) => x.deaths));
-  const chartSection = bosses.topHardestBosses?.length
+  const isTimeChart = f.bossesChartMode === 'longest';
+  const chartRows = isTimeChart ? (bosses.topLongestBosses || []) : (bosses.topHardestBosses || []);
+  const chartMax = Math.max(1, ...chartRows.map((x) => (isTimeChart ? (x.bestTimeMs || 0) : x.deaths)));
+
+  const chartSection = (bosses.topHardestBosses?.length || bosses.topLongestBosses?.length)
     ? h(
         'section',
-        { class: 'ed-section' },
-        h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, txt.topChartTitle)),
+        { class: 'boss-chart-card' },
         h(
           'div',
-          { class: 'boss-chart' },
-          bosses.topHardestBosses.map((b) => {
+          { class: 'bchart-head' },
+          h('h2', { class: 'ed-title' }, txt.topChartTitle),
+          h(
+            'div',
+            { class: 'segmented' },
+            h('button', { type: 'button', class: 'seg-btn', 'aria-pressed': !isTimeChart ? 'true' : 'false', onClick: () => { f.bossesChartMode = 'deaths'; renderBosses(); } }, txt.chartModeDeaths),
+            h('button', { type: 'button', class: 'seg-btn', 'aria-pressed': isTimeChart ? 'true' : 'false', onClick: () => { f.bossesChartMode = 'longest'; renderBosses(); } }, txt.chartModeLongest),
+          ),
+        ),
+        h(
+          'div',
+          { class: 'bchart-list' },
+          chartRows.map((b, idx) => {
             const fullBoss = bosses.rows.find((r) => r.bossId === b.bossId);
+            const val = isTimeChart ? (b.bestTimeMs || 0) : b.deaths;
+            const sharePct = !isTimeChart && bosses.totalBossDeaths > 0 ? Math.round((b.deaths / bosses.totalBossDeaths) * 100) : 0;
             return h(
               'button',
-              { type: 'button', class: 'chart-row', onClick: () => { if (fullBoss) openBossDetail(fullBoss); } },
-              h('span', { style: 'font-weight:600' }, b.name),
-              h('div', { class: 'chart-track' }, h('div', { class: 'chart-fill', style: `width:${pct(b.deaths, maxDeaths)}%` })),
-              h('span', { class: 'mono', style: 'font-size:12px;color:var(--text-muted)' }, `${b.deaths} ${txt.deaths.toLowerCase()} · ${formatMs(b.bestTimeMs)}`),
+              { type: 'button', class: 'bchart-row', onClick: () => { if (fullBoss) openBossDetail(fullBoss); } },
+              h(
+                'div',
+                { class: 'bchart-who' },
+                h('span', { class: 'bchart-rank' }, `#${idx + 1}`),
+                h('div', { class: 'bchart-name-wrap' }, h('span', { class: 'bchart-name' }, b.name), h('span', { class: 'bchart-reg' }, b.mapName)),
+              ),
+              h(
+                'div',
+                { class: 'bchart-bar-wrap' },
+                h('div', { class: 'bchart-track' }, h('div', { class: `bchart-fill ${isTimeChart ? 'is-time' : ''}`, style: `width:${pct(val, chartMax)}%` })),
+                h('span', { class: 'bchart-callout num' }, isTimeChart ? formatMs(b.bestTimeMs) : `${b.deaths} · ${sharePct}%`),
+              ),
+              h('span', { class: 'bchart-meta num' }, isTimeChart ? `${b.deaths}D` : formatMs(b.bestTimeMs)),
+              h('span', { class: 'bchart-meta num' }, `${b.kills}W`),
             );
           }),
         ),
@@ -1183,9 +1338,11 @@ function renderBosses() {
     ),
   );
 
-  const renderBossCard = (b, regName) => {
+  const renderBossCard = (b, showRegionInSub) => {
     const key = `boss:${b.bossId}`;
     const visible = isEntityVisible(b, key);
+    const hasActivity = b.defeated || b.attempted;
+
     const statusBadge = b.firstTry
       ? h('span', { class: 'badge badge-gold' }, svgIcon('ico-crown'), txt.firstTry)
       : b.defeated
@@ -1194,21 +1351,37 @@ function renderBosses() {
           ? h('span', { class: 'badge badge-gold' }, txt.attempted)
           : h('span', { class: 'badge badge-muted' }, txt.pending);
 
+    const subBits = [];
+    if (visible) {
+      if (b.records[0]?.difficultyLabel) subBits.push(b.records[0].difficultyLabel);
+      else if (showRegionInSub) subBits.push(b.mapName);
+      if (!b.isCodexBoss) subBits.push(txt.extraEncounterBadge);
+    } else {
+      subBits.push(txt.hiddenSub);
+    }
+
     return h(
       'article',
       {
-        class: `entity-card ${b.defeated ? 'is-done' : ''} ${!visible ? 'is-masked' : 'is-clickable'}`,
+        class: `entity-card ${!hasActivity && visible ? 'is-undiscovered' : ''} ${!visible ? 'is-masked' : 'is-clickable'}`,
         onClick: () => { if (visible) openBossDetail(b); },
       },
       h(
         'div',
         { class: 'entity-head' },
-        h('div', {}, h('div', { class: `entity-name ${!visible ? 'masked-blur' : ''}` }, visible ? b.name : txt.hiddenTitle), h('div', { class: 'entity-sub' }, visible ? (b.records[0]?.difficultyLabel || regName) : txt.hiddenSub)),
+        h(
+          'div',
+          {},
+          h('div', { class: `entity-name ${!visible ? 'masked-blur' : ''}` }, visible ? b.name : txt.hiddenTitle),
+          subBits.length ? h('div', { class: 'entity-sub' }, subBits.join(' · ')) : null,
+        ),
         visible
           ? statusBadge
           : h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: (e) => { e.stopPropagation(); state.revealedKeys.add(key); renderBosses(); } }, txt.revealBtn),
       ),
-      h('div', { class: 'entity-stats num' }, h('span', {}, `${txt.kills}: ${b.totalKills}`), h('span', {}, `${txt.deaths}: ${b.totalDeaths}`), h('span', {}, `${txt.bestTime}: ${formatMs(b.bestTimeMs)}`)),
+      hasActivity
+        ? h('div', { class: 'entity-stats num' }, h('span', {}, `${txt.kills}: ${b.totalKills}`), h('span', {}, `${txt.deaths}: ${b.totalDeaths}`), h('span', {}, `${txt.bestTime}: ${formatMs(b.bestTimeMs)}`))
+        : null,
     );
   };
 
@@ -1238,7 +1411,7 @@ function renderBosses() {
     });
     bodyEl = buildTable(txt.title, [txt.boss, txt.region, txt.status, txt.difficulty, txt.kills, txt.deaths, txt.bestTime], rows, `--label-2:"${txt.region}";--label-3:"${txt.status}";--label-4:"${txt.difficulty}";--label-5:"${txt.kills}";--label-6:"${txt.deaths}";--label-7:"${txt.bestTime}";`);
   } else if (f.bossesSort !== 'campaign') {
-    bodyEl = h('div', { class: 'entity-grid' }, filtered.map((b) => renderBossCard(b, b.mapName)));
+    bodyEl = h('div', { class: 'entity-grid' }, filtered.map((b) => renderBossCard(b, true)));
   } else {
     const byRegion = new Map();
     for (const b of filtered) {
@@ -1249,11 +1422,34 @@ function renderBosses() {
     const groups = [...byRegion.values()].sort((a, b) => a.order - b.order);
     bodyEl = h(
       'div',
-      { style: 'display:flex;flex-direction:column;gap:22px' },
+      { class: 'region-accordions' },
       groups.map((grp) => {
         const regVis = state.spoilerMode === 'all' || grp.visited;
         const doneCount = grp.items.filter((x) => x.defeated).length;
-        return h('div', { class: 'region-group' }, h('div', { class: 'region-group-head' }, h('h3', { class: `region-group-title ${!regVis ? 'masked-blur' : ''}` }, regVis ? grp.name : t().summary.hiddenRegionName), h('span', { class: 'badge badge-muted num' }, `${doneCount} / ${grp.items.length}`)), h('div', { class: 'entity-grid' }, grp.items.map((b) => renderBossCard(b, grp.name))));
+        const openByDefault = grp.visited || Boolean(q) || f.bossesStatus !== 'all' || f.bossesRegion !== 'all';
+        const donePct = pct(doneCount, grp.items.length);
+        return h(
+          'details',
+          { class: 'region-accordion', open: openByDefault ? true : undefined },
+          h(
+            'summary',
+            { class: 'region-acc-head' },
+            h(
+              'div',
+              { class: 'region-acc-left' },
+              h('span', { class: 'mono', style: 'font-size:11.5px;color:var(--text-dim)' }, `#${String(grp.order).padStart(2, '0')}`),
+              h('span', { class: `region-acc-title ${!regVis ? 'masked-blur' : ''}` }, regVis ? grp.name : t().summary.hiddenRegionName),
+            ),
+            h(
+              'div',
+              { class: 'region-acc-right' },
+              h('div', { class: 'meter region-acc-meter' }, h('div', { class: `meter-fill ${donePct === 100 ? 'jade' : ''}`, style: `width:${donePct}%` })),
+              h('span', { class: 'badge badge-muted num' }, `${doneCount} / ${grp.items.length}`),
+              h('span', { class: 'region-acc-chevron', 'aria-hidden': 'true' }, '›'),
+            ),
+          ),
+          h('div', { class: 'region-acc-body' }, h('div', { class: 'entity-grid' }, grp.items.map((b) => renderBossCard(b, false)))),
+        );
       }),
     );
   }
@@ -1328,13 +1524,13 @@ function renderArsenal() {
     return h(
       'article',
       {
-        class: `entity-card ${item.equipped ? 'is-equipped' : (item.owned ? 'is-done' : '')} ${!visible ? 'is-masked' : 'is-clickable'}`,
+        class: `entity-card ${item.equipped ? 'is-equipped' : (!item.owned && visible ? 'is-undiscovered' : '')} ${!visible ? 'is-masked' : 'is-clickable'}`,
         onClick: () => { if (visible) openEquipmentDetail(item, catData.label); },
       },
       h(
         'div',
         { class: 'entity-head' },
-        h('div', {}, h('div', { class: `entity-name ${!visible ? 'masked-blur' : ''}` }, visible ? item.name : txt.hiddenName), h('div', { class: 'entity-sub mono' }, visible ? item.id : '???')),
+        h('div', {}, h('div', { class: `entity-name ${!visible ? 'masked-blur' : ''}` }, visible ? item.name : txt.hiddenName), h('div', { class: 'entity-sub' }, visible ? catData.label : '—')),
         visible
           ? (item.isActiveMain
               ? h('span', { class: 'badge badge-crimson' }, txt.activeBadge)
@@ -1390,41 +1586,107 @@ function renderQuests() {
     h('input', { type: 'search', placeholder: txt.searchPlaceholder, value: f.questsSearch, onInput: (e) => { f.questsSearch = e.target.value; renderQuests(); } }),
   );
 
-  const renderQuestCard = (q) => {
+  const renderQuestRow = (q) => {
     let badge;
     if (q.isFailed) badge = h('span', { class: 'badge badge-crimson' }, txt.failedBadge);
     else if (q.hasLockedBranch) badge = h('span', { class: 'badge badge-crimson' }, txt.lockedBadge);
     else if (q.completion === 'QC_Started') badge = h('span', { class: 'badge badge-gold' }, txt.activeBadge);
     else badge = h('span', { class: 'badge badge-jade' }, txt.okBadge);
 
-    const branchEls = q.branches.map((b) => {
-      let cls = '';
-      let st = b.branchType;
-      if (b.branchType === 'BranchCompleted') { cls = 'ok'; st = txt.branchOk; }
-      else if (b.branchType === 'BranchActivating') { cls = 'active'; st = txt.branchActive; }
-      else if (b.branchType === 'BranchLocked') { cls = 'locked'; st = txt.branchLocked; }
-      else if (b.branchType === 'None') { st = txt.branchNone; }
-      return h('span', { class: `branch-node ${cls}` }, h('span', { class: 'branch-dot' }), `${txt.branchPrefix} ${b.branchId}: ${st}`);
+    const bs = q.branchSummary || {
+      total: q.branches.length,
+      done: q.branches.filter((b) => b.branchType === 'BranchCompleted').length,
+      active: q.branches.filter((b) => b.branchType === 'BranchActivating').length,
+      locked: q.branches.filter((b) => b.branchType === 'BranchLocked').length,
+    };
+
+    const segs = q.branches.map((b) => {
+      const cls = formatQuestBranchStatus(b.branchType).cls;
+      return h('span', { class: `branch-seg ${cls}`, title: `${txt.branchPrefix} ${b.branchId}: ${formatQuestBranchStatus(b.branchType).label}` });
     });
+
+    const cues = [];
+    if (bs.total > 0) {
+      cues.push(h('span', { class: 'num' }, `${bs.done}/${bs.total} ${txt.branchDoneShort}`));
+      if (bs.active > 0) cues.push(h('span', { style: 'color:#f6c778' }, `${bs.active} ${txt.branchActiveShort}`));
+      if (bs.locked > 0) cues.push(h('span', { style: 'color:#ff9a9a' }, `${bs.locked} ${txt.branchLockedShort}`));
+    } else {
+      cues.push(h('span', {}, txt.noBranches));
+    }
+
+    const highlightBranches = q.branches
+      .filter((b) => b.branchType === 'BranchLocked' || b.branchType === 'BranchActivating')
+      .slice(0, 2);
 
     const salvageSlot = q.salvageInfo?.lastSalvageSlot;
 
     return h(
       'article',
-      { class: `quest-card ${q.isRegret ? 'is-regret' : ''}`, onClick: () => openQuestDetail(q) },
-      h('div', { class: 'entity-head' }, h('div', {}, h('div', { class: 'entity-name' }, q.displayName), h('div', { class: 'entity-sub' }, `${q.typeLabel} · ${q.lastDirtyTime ? formatSaveDate(q.lastDirtyTime) : '—'}`)), badge),
-      branchEls.length ? h('div', { class: 'branch-timeline' }, branchEls) : null,
-      salvageSlot
-        ? h('div', { style: 'font-size:11.5px;color:#72eab6;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid var(--border)' }, h('span', {}, `${txt.salvageNote}: ${salvageSlot.slotName}`), h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: (e) => { e.stopPropagation(); switchToSlot(salvageSlot.slotName); } }, t().summary.jumpToSlot))
-        : null,
+      { class: `quest-row ${q.isRegret ? 'is-regret' : ''}`, onClick: () => openQuestDetail(q) },
+      h(
+        'div',
+        { class: 'quest-row-main' },
+        h('div', { class: 'quest-row-title' }, q.displayName),
+        h('div', { class: 'quest-row-meta' }, h('span', {}, q.typeLabel), h('span', { class: 'mono' }, q.lastDirtyTime ? formatSaveDate(q.lastDirtyTime) : '—')),
+      ),
+      h(
+        'div',
+        { class: 'quest-row-progress' },
+        q.branches.length ? h('div', { class: 'branch-bar' }, segs) : null,
+        h(
+          'div',
+          { class: 'quest-branch-summary' },
+          cues,
+          highlightBranches.map((hb) => {
+            const st = formatQuestBranchStatus(hb.branchType);
+            return h('span', { class: `badge ${st.cls === 'locked' ? 'badge-crimson' : 'badge-gold'}` }, `${txt.branchPrefix} ${hb.branchId} · ${st.label}`);
+          }),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'quest-row-actions' },
+        salvageSlot
+          ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: (e) => { e.stopPropagation(); switchToSlot(salvageSlot.slotName); } }, `${txt.salvageNote}: ${salvageSlot.slotName} →`)
+          : null,
+        badge,
+      ),
     );
   };
 
+  let listContent;
+  if (filtered.length === 0) {
+    listContent = h('div', { class: 'empty-state' }, '—');
+  } else if (f.questsStatus === 'all' && f.questsType === 'all' && !qSearch) {
+    const groups = [
+      { title: txt.groupRegret, items: filtered.filter((q) => q.isRegret) },
+      { title: txt.groupMain, items: filtered.filter((q) => !q.isRegret && q.type === 'Main') },
+      { title: txt.groupBranch, items: filtered.filter((q) => !q.isRegret && q.type === 'Branch') },
+      { title: txt.groupSimple, items: filtered.filter((q) => !q.isRegret && q.type === 'Simple') },
+      { title: txt.groupCollect, items: filtered.filter((q) => !q.isRegret && (q.type === 'Collect' || q.type === 'Other')) },
+    ].filter((g) => g.items.length > 0);
+
+    listContent = h(
+      'div',
+      { class: 'quest-groups' },
+      groups.map((g) =>
+        h(
+          'section',
+          { class: 'quest-group' },
+          h('div', { class: 'quest-group-head' }, h('h2', { class: 'quest-group-title' }, g.title), h('span', { class: 'badge badge-muted num' }, String(g.items.length))),
+          h('div', { class: 'quest-list' }, g.items.map(renderQuestRow)),
+        ),
+      ),
+    );
+  } else {
+    listContent = h('div', { class: 'quest-list' }, filtered.map(renderQuestRow));
+  }
+
   const tutorialDrawer = quests.tutorials.length
-    ? h('details', { class: 'tutorial-drawer' }, h('summary', {}, `${txt.tutorialsTitle} (${quests.tutorials.length})`), h('div', { class: 'quest-grid', style: 'margin-top:12px' }, quests.tutorials.map(renderQuestCard)))
+    ? h('details', { class: 'tutorial-drawer' }, h('summary', {}, `${txt.tutorialsTitle} (${quests.tutorials.length})`), h('div', { class: 'quest-list', style: 'margin-top:12px' }, quests.tutorials.map(renderQuestRow)))
     : null;
 
-  clearAndAppend(els.quests, h('div', { class: 'toolbar' }, statusPills, controls), filtered.length ? h('div', { class: 'quest-grid' }, filtered.map(renderQuestCard)) : h('div', { class: 'empty-state' }, '—'), tutorialDrawer);
+  clearAndAppend(els.quests, h('div', { class: 'toolbar' }, statusPills, controls), listContent, tutorialDrawer);
 }
 
 function renderCodex() {
@@ -1609,23 +1871,154 @@ function renderInventory() {
 function renderAchievements() {
   const txt = t().achievements;
   const { achievements } = state.analysis.global;
+  const items = achievements.items || [];
+  const f = state.filters;
+  const q = f.achSearch.trim().toLowerCase();
 
-  const unlockedSection = h(
+  const totalCount = achievements.total || items.length;
+  const unlockedPct = pct(achievements.unlockedCount, totalCount);
+  const missableUnlocked = items.filter((a) => a.missable && a.unlocked).length;
+  const missableTotal = items.filter((a) => a.missable).length;
+
+  const summarySection = h(
     'section',
-    { class: 'ed-section', style: 'border-top:0;padding-top:0' },
-    h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, `${txt.unlockedTitle} (${achievements.unlockedCount})`)),
-    achievements.unlockedIds.length
-      ? h('div', { class: 'branch-timeline' }, achievements.unlockedIds.map((id) => h('span', { class: 'branch-node ok mono' }, h('span', { class: 'branch-dot' }), id)))
-      : h('div', { class: 'empty-state' }, txt.emptyUnlocked),
+    { style: 'display:flex;flex-direction:column;gap:10px' },
+    h(
+      'div',
+      { class: 'stat-strip' },
+      h('div', { class: 'stat-cell' }, h('span', { class: 'stat-label' }, txt.unlockedStat), h('div', { class: 'stat-val is-jade num' }, `${achievements.unlockedCount} / ${totalCount}`), h('div', { class: 'stat-sub num' }, `${unlockedPct}%`)),
+      h('div', { class: 'stat-cell' }, h('span', { class: 'stat-label' }, txt.inProgressStat), h('div', { class: 'stat-val is-gold num' }, String(achievements.inProgressCount ?? 0))),
+      h('div', { class: 'stat-cell' }, h('span', { class: 'stat-label' }, txt.missableStat), h('div', { class: 'stat-val num' }, `${missableUnlocked} / ${missableTotal}`)),
+    ),
+    h('div', { class: 'meter' }, h('div', { class: `meter-fill ${unlockedPct === 100 ? 'jade' : ''}`, style: `width:${unlockedPct}%` })),
   );
 
-  const rows = achievements.counters.map((c) =>
-    h('tr', {}, h('th', { scope: 'row', class: 'mono' }, c.id), h('td', { class: 'num' }, String(c.count)), h('td', { style: 'font-size:12px;color:var(--text-muted)' }, c.elements.length ? c.elements.join(', ') : '—')),
+  const inProgressItems = items.filter((a) => a.inProgress);
+  const spotlightSection = (f.achStatus === 'all' || f.achStatus === 'inprogress') && !q && f.achCategory === 'all' && inProgressItems.length > 0
+    ? h(
+        'section',
+        { class: 'ed-section' },
+        h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, txt.spotlightTitle)),
+        h(
+          'div',
+          { class: 'ach-progress-grid' },
+          inProgressItems.map((a) => {
+            const pPct = a.target ? pct(a.count, a.target) : 0;
+            return h(
+              'div',
+              { class: 'ach-progress-card' },
+              h('div', { class: 'entity-head' }, h('div', {}, h('div', { class: 'entity-name' }, a.name), h('div', { class: 'entity-sub' }, a.desc)), h('span', { class: 'badge badge-gold num' }, a.target ? `${a.count} / ${a.target}` : String(a.count))),
+              a.target ? h('div', { class: 'meter' }, h('div', { class: 'meter-fill gold', style: `width:${pPct}%` })) : null,
+              a.elements?.length
+                ? h(
+                    'details',
+                    { class: 'ach-elements-drawer' },
+                    h('summary', {}, `${txt.elementsList} (${a.elements.length})`),
+                    h('div', { class: 'ach-chip-list' }, a.elements.map((el) => h('span', { class: 'ach-chip' }, el.name))),
+                  )
+                : null,
+            );
+          }),
+        ),
+      )
+    : null;
+
+  const isAchVisible = (a) => {
+    if (a.unlocked || state.spoilerMode === 'all' || state.revealedKeys.has(`ach:${a.id}`)) return true;
+    return !a.hidden;
+  };
+
+  const filtered = items.filter((a) => {
+    const vis = isAchVisible(a);
+    if (f.achStatus === 'unlocked' && !a.unlocked) return false;
+    if (f.achStatus === 'inprogress' && !a.inProgress) return false;
+    if (f.achStatus === 'locked' && a.unlocked) return false;
+    if (f.achStatus === 'missable' && !a.missable) return false;
+    if (f.achCategory !== 'all' && a.category !== f.achCategory) return false;
+    if (q) {
+      if (!vis) return false;
+      if (!`${a.name} ${a.desc} ${a.id} ${a.categoryLabel}`.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+
+  const toolbar = h(
+    'div',
+    { class: 'toolbar' },
+    h(
+      'div',
+      { class: 'pill-group' },
+      pillBtn(txt.filterAll, items.length, f.achStatus === 'all', () => { f.achStatus = 'all'; renderAchievements(); }),
+      pillBtn(txt.filterUnlocked, achievements.unlockedCount, f.achStatus === 'unlocked', () => { f.achStatus = 'unlocked'; renderAchievements(); }),
+      pillBtn(txt.filterInProgress, inProgressItems.length, f.achStatus === 'inprogress', () => { f.achStatus = 'inprogress'; renderAchievements(); }),
+      pillBtn(txt.filterLocked, items.length - achievements.unlockedCount, f.achStatus === 'locked', () => { f.achStatus = 'locked'; renderAchievements(); }),
+      pillBtn(txt.filterMissable, missableTotal, f.achStatus === 'missable', () => { f.achStatus = 'missable'; renderAchievements(); }),
+    ),
+    h(
+      'div',
+      { class: 'search-row' },
+      h('select', { 'aria-label': t().inventory.category, onChange: (e) => { f.achCategory = e.target.value; renderAchievements(); } }, [
+        ['all', txt.allCategories],
+        ['story', txt.catStory],
+        ['boss', txt.catBoss],
+        ['side', txt.catSide],
+        ['explore', txt.catExplore],
+        ['combat', txt.catCombat],
+      ].map(([val, lbl]) => h('option', { value: val, selected: f.achCategory === val }, lbl))),
+      h('input', { type: 'search', placeholder: txt.searchPlaceholder, value: f.achSearch, onInput: (e) => { f.achSearch = e.target.value; renderAchievements(); } }),
+    ),
   );
 
-  const countersSection = h('section', { class: 'ed-section' }, h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, txt.countersTitle)), rows.length ? buildTable(txt.countersTitle, [txt.id, txt.count, txt.elements], rows, `--label-2:"${txt.count}";--label-3:"${txt.elements}";`) : h('div', { class: 'empty-state' }, txt.emptyCounters));
+  const listEl = filtered.length
+    ? h(
+        'div',
+        { class: 'ach-list' },
+        filtered.map((a) => {
+          const vis = isAchVisible(a);
+          const hasBlockers = a.blockedByQuests?.length > 0;
+          const salvageSlot = hasBlockers ? a.blockedByQuests.find((b) => b.salvageSlot)?.salvageSlot : null;
+          const dotCls = a.unlocked ? 'is-unlocked' : (a.inProgress ? 'is-progress' : '');
 
-  clearAndAppend(els.achievements, unlockedSection, countersSection);
+          return h(
+            'article',
+            {
+              class: `ach-row ${!a.unlocked ? 'is-locked' : ''} ${hasBlockers ? 'is-blocked' : ''}`,
+              onClick: () => { if (vis) openAchievementDetail(a); },
+            },
+            h('span', { class: `ach-state-dot ${dotCls}`, 'aria-hidden': 'true' }, a.unlocked ? '✓' : (a.inProgress ? '•' : '')),
+            h(
+              'div',
+              { class: 'ach-row-main' },
+              h('div', { class: `ach-row-title ${!vis ? 'masked-blur' : ''}` }, vis ? a.name : txt.hiddenTitle),
+              h('div', { class: 'ach-row-desc' }, vis ? a.desc : txt.hiddenDesc),
+              hasBlockers
+                ? h(
+                    'div',
+                    { style: 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:#ff9a9a' },
+                    h('span', {}, `${txt.blockedAlert}: ${a.blockedByQuests.map((b) => b.displayName).join(', ')}`),
+                    salvageSlot
+                      ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: (e) => { e.stopPropagation(); switchToSlot(salvageSlot.slotName); } }, `${t().summary.salvageInSlot}: ${salvageSlot.slotName} →`)
+                      : null,
+                  )
+                : null,
+            ),
+            h(
+              'div',
+              { class: 'ach-row-right' },
+              h('span', { class: 'badge badge-muted' }, a.categoryLabel),
+              a.missable ? h('span', { class: 'badge badge-gold' }, txt.missableBadge) : null,
+              a.hidden && !a.unlocked ? h('span', { class: 'badge badge-muted' }, txt.hiddenBadge) : null,
+              a.target && (a.count > 0 || a.unlocked) ? h('span', { class: `badge num ${a.unlocked ? 'badge-jade' : 'badge-gold'}` }, `${a.count}/${a.target}`) : null,
+              !vis
+                ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: (e) => { e.stopPropagation(); state.revealedKeys.add(`ach:${a.id}`); renderAchievements(); } }, txt.revealBtn)
+                : null,
+            ),
+          );
+        }),
+      )
+    : h('div', { class: 'empty-state' }, '—');
+
+  clearAndAppend(els.achievements, summarySection, spotlightSection, h('section', { class: 'ed-section' }, h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, txt.allTitle)), toolbar, listEl));
 }
 
 function renderHighlightedJson(preEl, jsonString) {
@@ -1707,7 +2100,7 @@ function updateTabBadges() {
   const { slot, global } = state.analysis;
   if (!slot) return;
   document.getElementById('badge-summary').textContent = `${slot.summary.overallCompletionPct}%`;
-  document.getElementById('badge-bosses').textContent = `${slot.bosses.defeatedCount}/${slot.bosses.totalCatalogBosses}`;
+  document.getElementById('badge-bosses').textContent = `${slot.bosses.codexDefeatedCount ?? slot.bosses.defeatedCount}/${slot.bosses.totalCatalogBosses}`;
   const eqOwned = slot.equipment['main-weapon'].ownedCount + slot.equipment['phantom-weapon'].ownedCount + slot.equipment.accessory.ownedCount;
   const eqTotal = slot.equipment['main-weapon'].totalCount + slot.equipment['phantom-weapon'].totalCount + slot.equipment.accessory.totalCount;
   document.getElementById('badge-arsenal').textContent = `${eqOwned}/${eqTotal}`;
@@ -1718,7 +2111,7 @@ function updateTabBadges() {
 
   document.getElementById('badge-codex').textContent = `${global.codex.discoveredCount}/${global.codex.total}`;
   document.getElementById('badge-inventory').textContent = String(slot.inventory.activeCount);
-  document.getElementById('badge-achievements').textContent = String(global.achievements.unlockedCount);
+  document.getElementById('badge-achievements').textContent = `${global.achievements.unlockedCount}/${global.achievements.total || 66}`;
 }
 
 function renderAll() {
@@ -1733,7 +2126,7 @@ function renderAll() {
 
   clearAndAppend(
     els.slotSelect,
-    state.analysis.slots.map((s) => h('option', { value: s.name, selected: s.name === state.analysis.selectedSlotName }, `${s.name} · ${s.mapDisplay} · ${formatDuration(s.gameTimeSeconds)}`)),
+    state.analysis.slots.map((s) => h('option', { value: s.name, selected: s.name === state.analysis.selectedSlotName }, `${s.name} · ${s.mapDisplay}`)),
   );
 
   const src = state.analysis.source;
@@ -1758,7 +2151,7 @@ async function ensureBrowserCatalogs() {
   const files = [
     ['equipment', 'equipment.json'], ['items', 'items.json'], ['bossDifficulties', 'bossDifficulties.json'],
     ['codexEnemies', 'codexEnemies.json'], ['codexBooks', 'codexBooks.json'], ['codexMemories', 'codexMemories.json'],
-    ['codexMaps', 'codexMaps.json'], ['translations', 'translations.json'],
+    ['codexMaps', 'codexMaps.json'], ['translations', 'translations.json'], ['achievements', 'achievements.json'],
   ];
   const entries = await Promise.all(files.map(async ([key, file]) => {
     const res = await fetch(`./catalogs/${file}`);
@@ -1943,6 +2336,14 @@ window.addEventListener('drop', async (e) => {
 });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !swReloaded) {
+      swReloaded = true;
+      window.location.reload();
+    }
+  });
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 

@@ -4,6 +4,8 @@
 
 [![Open Live Web Tool](https://img.shields.io/badge/Open_Live_Web_Tool-GitHub_Pages-e03e3e?style=for-the-badge)](https://iggykimi.github.io/pbz-save-analyzer/)
 [![Release](https://img.shields.io/github/v/release/iggykimi/pbz-save-analyzer?style=for-the-badge&color=2ec486)](https://github.com/iggykimi/pbz-save-analyzer/releases)
+[![Star on GitHub](https://img.shields.io/github/stars/iggykimi/pbz-save-analyzer?style=for-the-badge&label=Star%20on%20GitHub&color=e5a94c)](https://github.com/iggykimi/pbz-save-analyzer)
+[![Support on Ko-fi](https://img.shields.io/badge/Support_on_Ko--fi-iggykimi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/iggykimi)
 
 A **100% read-only, spoiler-safe** save file analyzer and 100% completion tracker for *Phantom Blade Zero* (`PBZSaveGame.sav`, PBZS v3 format).
 
@@ -24,8 +26,9 @@ A **100% read-only, spoiler-safe** save file analyzer and 100% completion tracke
 - **Ordered by Campaign Progression & Cleanup Checklist:** Regions, bosses, and codex collectibles follow actual story order (1 → 13), with per-region **Activated Bells** counts and an interactive **Visited Regions Cleanup Checklist** (click any item to open its Detail Drawer).
 - **Boss Mastery & Armory Upgrades:** Tracks **1st Try** flawless victories, total fastest boss rush time, attempt ratio sorting, and Armory upgrade pips + medicine capacity pips.
 - **Hierarchical Codex (Books & Flowers):** Inspect collected Flower Petals and multi-page Document Chapters inside parent cards and detail drawers.
+- **66 Official Steam Achievements Tracker:** Full bilingual mapping of `ACH_001`–`ACH_066` (hidden spoiler protection, progress bars with resolved human-readable accessory & flower names, and automatic warnings when an achievement is blocked by a failed quest in the current slot).
 - **Visual Share Card Preview & PNG Export:** Preview and download a spoiler-free `1200×630` wuxia summary card directly from your browser.
-- **Bilingual UI (English & Español) & `Ctrl+K` Search:** Zero raw Chinese strings in the UI — keyboard-navigable `Ctrl+K` command palette, bespoke domain SVG iconography, and custom AES key override in Settings (`⚙`).
+- **English-Default Bilingual UI (English & Español) & `Ctrl+K` Search:** Zero raw Chinese strings in the UI — keyboard-navigable `Ctrl+K` command palette, clean domain SVG iconography, and custom AES key override in Settings (`⚙`).
 
 ---
 
@@ -70,4 +73,4 @@ A **100% read-only, spoiler-safe** save file analyzer and 100% completion tracke
 ## Credits & License
 
 - Released under the [MIT License](LICENSE).
-- Built using MIT-licensed PBZS format specifications, catalogs, and Oodle WASM extractor from [`gundamff/SaveSmith`](https://github.com/gundamff/SaveSmith) and quest references from [`B1lli/pbz-save-rescue`](https://github.com/B1lli/pbz-save-rescue). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Built using MIT-licensed PBZS format specifications, catalogs, and Oodle WASM extractor from [`gundamff/SaveSmith`](https://github.com/gundamff/SaveSmith), quest references from [`B1lli/pbz-save-rescue`](https://github.com/B1lli/pbz-save-rescue), and achievement API ID mappings from [`HiAriesZhou/pbz-companion`](https://github.com/HiAriesZhou/pbz-companion). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

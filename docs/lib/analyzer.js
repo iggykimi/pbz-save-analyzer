@@ -22,6 +22,11 @@ const ITEM_GROUP_LABELS = {
   en: { consumable: 'Consumable / Relic', 'weapon-material': 'Forging Material', 'snap-soul-material': 'Soul Temper', book: 'Book / Page', memory: 'Memory / Petal', 'quest-key': 'Key Item', other: 'Other' },
 };
 
+const ACH_CATEGORY_LABELS = {
+  es: { story: 'Historia', boss: 'Jefes', side: 'Secundarias', explore: 'Colección y Mejora', combat: 'Combate', other: 'Otros' },
+  en: { story: 'Story', boss: 'Bosses', side: 'Side Tales', explore: 'Collection & Upgrades', combat: 'Combat', other: 'Other' },
+};
+
 function isPlainObject(val) {
   return val !== null && typeof val === 'object' && !Array.isArray(val);
 }
@@ -84,8 +89,11 @@ function buildCatalogIndex(catalogs, lang) {
   const equipmentById = new Map((catalogs.equipment || []).map((e) => [e.id, e]));
   const itemById = new Map((catalogs.items || []).map((i) => [i.id, i]));
   const diffByKey = new Map((catalogs.bossDifficulties || []).map((d) => [d.key, d]));
+  const memoryEntries = [...(catalogs.codexMemories?.flowers || []), ...(catalogs.codexMemories?.petals || [])];
+  const memoryById = new Map(memoryEntries.map((m) => [m.id, m]));
+  const achCatalog = Array.isArray(catalogs.achievements) ? catalogs.achievements : [];
 
-  return { tr, mapsList, resolveMap, equipmentById, itemById, diffByKey };
+  return { tr, mapsList, resolveMap, equipmentById, itemById, diffByKey, memoryById, achCatalog };
 }
 
 function formatDifficulty(key, idx, lang) {
@@ -102,6 +110,28 @@ function formatDifficulty(key, idx, lang) {
     return { key, label, order: hit.order ?? 999 };
   }
   return { key, label: key, order: 999 };
+}
+
+function normalizeAchId(raw) {
+  const m = /^__?(ACH_\d+)(?:_.*)?$/i.exec(String(raw || '').trim());
+  return m ? m[1].toUpperCase() : String(raw || '').trim();
+}
+
+function resolveAchievementElement(raw, idx, lang) {
+  const key = String(raw || '').trim();
+  let name;
+  const eqCat = idx.equipmentById.get(key);
+  if (eqCat || idx.tr.equipment?.[key]) {
+    name = pickLocalized(idx.tr.equipment?.[key], eqCat, key, lang);
+  } else {
+    const memCat = idx.memoryById.get(key);
+    if (memCat || idx.tr.items?.[key]) {
+      name = pickLocalized(idx.tr.items?.[key], memCat, key, lang);
+    } else {
+      name = translateAchievementElement(key, idx, lang);
+    }
+  }
+  return { id: containsCjk(key) ? name : key, name };
 }
 
 function translateAchievementElement(raw, idx, lang) {
@@ -181,20 +211,89 @@ function buildGlobalData(slotsMap, catalogs, idx, lang) {
   enemies.sort((a, b) => a.regionOrder - b.regionOrder || a.displayOrder - b.displayOrder);
 
   const unlockedIds = Array.isArray(ach?.UnlockedIds) ? ach.UnlockedIds : [];
+  const unlockedSet = new Set(unlockedIds.map((id) => normalizeAchId(id)));
   const countersObj = isPlainObject(ach?.Counters) ? ach.Counters : {};
   const completedElementsObj = isPlainObject(ach?.CompletedElements) ? ach.CompletedElements : {};
   const platformPending = Array.isArray(ach?.PlatformPending) ? ach.PlatformPending : [];
 
+  const mergedCounterMap = new Map();
   const counterKeys = new Set([...Object.keys(countersObj), ...Object.keys(completedElementsObj)]);
-  const counters = [...counterKeys].sort().map((id) => {
-    const rawEls = Array.isArray(completedElementsObj[id]) ? completedElementsObj[id] : [];
-    const elements = rawEls.map((el) => translateAchievementElement(el, idx, lang));
+  for (const rawKey of counterKeys) {
+    const normId = normalizeAchId(rawKey);
+    const rawEls = Array.isArray(completedElementsObj[rawKey]) ? completedElementsObj[rawKey] : [];
+    const resolvedEls = rawEls.map((el) => resolveAchievementElement(el, idx, lang));
+    const countVal = typeof countersObj[rawKey] === 'number' ? countersObj[rawKey] : resolvedEls.length;
+    const prev = mergedCounterMap.get(normId);
+    if (!prev) {
+      mergedCounterMap.set(normId, { id: normId, rawId: rawKey, count: countVal, elements: resolvedEls });
+    } else {
+      const seenEl = new Set(prev.elements.map((e) => e.id));
+      for (const el of resolvedEls) {
+        if (!seenEl.has(el.id)) {
+          prev.elements.push(el);
+          seenEl.add(el.id);
+        }
+      }
+      prev.count = Math.max(prev.count, countVal);
+    }
+  }
+
+  const counters = [...mergedCounterMap.values()]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((c) => ({ id: c.id, rawId: c.rawId, count: c.count, elements: c.elements }));
+
+  const catLabels = ACH_CATEGORY_LABELS[lang] || ACH_CATEGORY_LABELS.en;
+  const catalogAchMap = new Map(idx.achCatalog.map((a) => [a.id, a]));
+  const items = idx.achCatalog.map((entry) => {
+    const loc = entry[lang] || entry.en || {};
+    const unlocked = unlockedSet.has(entry.id);
+    const cEntry = mergedCounterMap.get(entry.id);
+    const metaCount = entry.isMeta ? unlockedIds.filter((x) => normalizeAchId(x) !== 'ACH_066').length : (cEntry?.count ?? 0);
+    const count = unlocked && entry.target ? Math.max(metaCount, entry.target) : metaCount;
+    const elements = cEntry?.elements || [];
     return {
-      id,
-      count: typeof countersObj[id] === 'number' ? countersObj[id] : elements.length,
+      id: entry.id,
+      name: loc.name || entry.id,
+      desc: loc.desc || '',
+      category: entry.category || 'other',
+      categoryLabel: catLabels[entry.category] || catLabels.other,
+      hidden: Boolean(entry.hidden),
+      missable: Boolean(entry.missable),
+      isMeta: Boolean(entry.isMeta),
+      unlocked,
+      count,
+      target: entry.target ?? null,
       elements,
+      inProgress: !unlocked && count > 0,
+      questShortNames: Array.isArray(entry.questShortNames) ? entry.questShortNames : [],
+      blockedByQuests: [],
     };
   });
+
+  // Fallback for any unknown unlocked or counter IDs not yet in catalog
+  for (const rawId of new Set([...unlockedSet, ...mergedCounterMap.keys()])) {
+    if (catalogAchMap.has(rawId)) continue;
+    const unlocked = unlockedSet.has(rawId);
+    const cEntry = mergedCounterMap.get(rawId);
+    const count = cEntry?.count ?? 0;
+    items.push({
+      id: rawId,
+      name: rawId,
+      desc: '',
+      category: 'other',
+      categoryLabel: catLabels.other,
+      hidden: false,
+      missable: false,
+      isMeta: false,
+      unlocked,
+      count,
+      target: null,
+      elements: cEntry?.elements || [],
+      inProgress: !unlocked && count > 0,
+      questShortNames: [],
+      blockedByQuests: [],
+    });
+  }
 
   return {
     hasAdvanced: Boolean(adv),
@@ -209,9 +308,13 @@ function buildGlobalData(slotsMap, catalogs, idx, lang) {
       enemies,
     },
     achievements: {
+      total: items.length,
       unlockedIds,
-      unlockedCount: unlockedIds.length,
+      unlockedCount: items.filter((a) => a.unlocked).length,
+      inProgressCount: items.filter((a) => a.inProgress).length,
+      missableCount: items.filter((a) => a.missable).length,
       counters,
+      items,
       platformPending,
     },
   };
@@ -361,6 +464,7 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
     rows.push({
       bossId,
       name: codexEntry ? codexEntry.name : pickLocalized(idx.tr.enemies?.[bossId], null, bossId, lang),
+      isCodexBoss: Boolean(codexEntry),
       ownMapId: regionId,
       mapName: regionName,
       regionOrder,
@@ -379,28 +483,42 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
 
   rows.sort((a, b) => a.regionOrder - b.regionOrder || a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
 
+  const mapHighlight = (b) => ({
+    bossId: b.bossId,
+    name: b.name,
+    mapName: b.mapName,
+    deaths: b.totalDeaths,
+    kills: b.totalKills,
+    bestTimeMs: b.bestTimeMs,
+  });
+
   const topHardestBosses = rows
     .filter((b) => b.attempted && b.totalDeaths > 0)
     .sort((a, b) => b.totalDeaths - a.totalDeaths || (b.bestTimeMs ?? 0) - (a.bestTimeMs ?? 0))
     .slice(0, 6)
-    .map((b) => ({
-      bossId: b.bossId,
-      name: b.name,
-      mapName: b.mapName,
-      deaths: b.totalDeaths,
-      kills: b.totalKills,
-      bestTimeMs: b.bestTimeMs,
-    }));
+    .map(mapHighlight);
+
+  const topLongestBosses = rows
+    .filter((b) => b.defeated && typeof b.bestTimeMs === 'number' && b.bestTimeMs > 0)
+    .sort((a, b) => b.bestTimeMs - a.bestTimeMs)
+    .slice(0, 6)
+    .map(mapHighlight);
+
+  const codexDefeatedCount = rows.filter((r) => r.isCodexBoss && r.defeated).length;
 
   return {
     totalCatalogBosses: codexBossById.size,
+    totalEncounters: rows.length,
+    codexDefeatedCount,
     defeatedCount,
     attemptedCount: rows.filter((r) => r.attempted).length,
     firstTryCount,
     totalKills,
     totalBossDeaths,
+    avgDeathsPerDefeated: defeatedCount > 0 ? Number((totalBossDeaths / defeatedCount).toFixed(1)) : 0,
     totalBestTimeMs,
     topHardestBosses,
+    topLongestBosses,
     rows,
   };
 }
@@ -523,6 +641,18 @@ function analyzeLoadout(doc, equipment, medicines) {
   };
 }
 
+function cleanBranchId(raw) {
+  return String(raw || '').replace(/^PBZQuestBranch_/i, '').trim();
+}
+
+function branchSortRank(branchId) {
+  const s = String(branchId || '').trim();
+  const isSide = /^S/i.test(s);
+  const numMatch = s.match(/(\d+)/);
+  const primary = numMatch ? Number(numMatch[1]) : 999;
+  return `${isSide ? '1' : '0'}-${String(primary).padStart(4, '0')}-${s}`;
+}
+
 function parseQuestsList(doc, idx, lang) {
   const narrative = isPlainObject(doc.Narrative) ? doc.Narrative : {};
   const savedQuests = Array.isArray(narrative.NarrativeSavedQuests) ? narrative.NarrativeSavedQuests : [];
@@ -541,10 +671,20 @@ function parseQuestsList(doc, idx, lang) {
     const branches = (Array.isArray(q.QuestBranches) ? q.QuestBranches : []).map((b) => {
       const btRaw = String(b.BranchType || '');
       const branchType = btRaw.includes('::') ? btRaw.split('::')[1] : btRaw;
-      return { branchId: String(b.BranchID || ''), branchType, dirtyTime: b.DirtyTime || '' };
+      const branchId = cleanBranchId(b.BranchID);
+      return { branchId, branchType, dirtyTime: b.DirtyTime || '' };
     });
+    branches.sort((a, b) => branchSortRank(a.branchId).localeCompare(branchSortRank(b.branchId)));
 
-    const hasLockedBranch = branches.some((b) => b.branchType === 'BranchLocked');
+    const branchSummary = {
+      total: branches.length,
+      done: branches.filter((b) => b.branchType === 'BranchCompleted').length,
+      active: branches.filter((b) => b.branchType === 'BranchActivating').length,
+      locked: branches.filter((b) => b.branchType === 'BranchLocked').length,
+      untouched: branches.filter((b) => b.branchType === 'None' || !['BranchCompleted', 'BranchActivating', 'BranchLocked'].includes(b.branchType)).length,
+    };
+
+    const hasLockedBranch = branchSummary.locked > 0;
     const isFailed = completion === 'QC_Failed';
     const isRegret = isFailed || hasLockedBranch;
     const lastDirtyTime = branches.map((b) => b.dirtyTime).filter(Boolean).sort().pop() || '';
@@ -558,6 +698,7 @@ function parseQuestsList(doc, idx, lang) {
       typeLabel: typeLabels[questTypeRaw] || questTypeRaw,
       completion,
       branches,
+      branchSummary,
       hasLockedBranch,
       isFailed,
       isRegret,
@@ -855,7 +996,7 @@ function analyzeSlotSummary(slotName, doc, globalData, bosses, equipment, quests
     .sort((a, b) => (b.bosses.done / b.bosses.total) - (a.bosses.done / a.bosses.total) || a.order - b.order)[0] || null;
 
   const progressBars = [
-    { id: 'bosses', label: lang === 'es' ? 'Jefes derrotados' : 'Bosses Defeated', tab: 'bosses', current: bosses.defeatedCount, total: bosses.totalCatalogBosses },
+    { id: 'bosses', label: lang === 'es' ? 'Jefes derrotados' : 'Bosses Defeated', tab: 'bosses', current: bosses.codexDefeatedCount, total: bosses.totalCatalogBosses },
     { id: 'main-weapons', label: lang === 'es' ? 'Armas principales' : 'Main Weapons', tab: 'arsenal', current: mainWep.ownedCount, total: mainWep.totalCount },
     { id: 'phantom-edges', label: 'Phantom Edges', tab: 'arsenal', current: shaChi.ownedCount, total: shaChi.totalCount },
     { id: 'accessories', label: lang === 'es' ? 'Accesorios' : 'Accessories', tab: 'arsenal', current: acc.ownedCount, total: acc.totalCount },
@@ -957,7 +1098,7 @@ export function diffAnalyses(baseAnalysis, targetAnalysis) {
 }
 
 export function analyzeParsedSave(parsed, catalogs, options = {}) {
-  const lang = options.lang === 'en' ? 'en' : 'es';
+  const lang = options.lang === 'es' ? 'es' : 'en';
   const requestedSlotName = options.slotName || null;
   const idx = buildCatalogIndex(catalogs, lang);
   const globalData = buildGlobalData(parsed.slots, catalogs, idx, lang);
@@ -1009,6 +1150,24 @@ export function analyzeParsedSave(parsed, catalogs, options = {}) {
     const medicines = analyzeMedicines(doc, idx, lang);
     const loadout = analyzeLoadout(doc, equipment, medicines);
     const quests = analyzeQuests(doc, parsed, selectedSlotName, idx, lang);
+
+    // Cross-link blocked/failed quests to locked achievements
+    const questByShort = new Map(quests.quests.map((q) => [q.shortName, q]));
+    for (const achItem of globalData.achievements.items) {
+      if (achItem.unlocked || !achItem.questShortNames?.length) continue;
+      const blockers = [];
+      for (const qs of achItem.questShortNames) {
+        const q = questByShort.get(qs);
+        if (q && q.isRegret) {
+          blockers.push({
+            shortName: q.shortName,
+            displayName: q.displayName,
+            salvageSlot: q.salvageInfo?.lastSalvageSlot || null,
+          });
+        }
+      }
+      achItem.blockedByQuests = blockers;
+    }
     const literature = analyzeLiterature(doc, catalogs, visitedRegions, idx, lang);
     const inventory = analyzeInventory(doc, idx, lang);
     const regionProgress = buildRegionProgress(idx, visitedRegions, exploration, bosses, enemiesWithRegionFlag, literature);
