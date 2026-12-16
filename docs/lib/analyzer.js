@@ -1,4 +1,4 @@
-// Shared pure-ES save analysis engine (runs identically in browser & Node.js)
+// Shared pure-ES save analysis engine v3.0 (runs identically in browser & Node.js)
 
 const CJK_RE = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/;
 
@@ -129,6 +129,16 @@ function isPlayableSlot(name, doc) {
   return Boolean(doc.PBZGameSystem || doc.Inventory || doc.Narrative);
 }
 
+function mapBellToRegion(bellId) {
+  const s = String(bellId || '');
+  if (s.startsWith('Bell_NLES')) return 'XiGu';
+  if (s.startsWith('Bell_LZSJ') || s.startsWith('Bell_FJZL') || s.startsWith('Brokenbell_Fuji')) return 'FuJiZhiLin';
+  if (s.startsWith('Bell_SXC') || s.startsWith('BrokenBell_LJC')) return 'LuJiaCun';
+  if (s.startsWith('Bell_SZ')) return 'PangZhen';
+  if (s.startsWith('Brokenbell_DaYing') || s.startsWith('Bell_ZDDY')) return 'ZhengDaoDaYing';
+  return null;
+}
+
 function buildGlobalData(slotsMap, catalogs, idx, lang) {
   const adv = slotsMap.get('__Advanced__')?.document || null;
   const ach = slotsMap.get('__Achievements__')?.document || null;
@@ -207,14 +217,10 @@ function buildGlobalData(slotsMap, catalogs, idx, lang) {
   };
 }
 
-/**
- * Strict visited-region detection (avoids false positives from shared normal mobs).
- */
 function detectVisitedRegions(doc, globalEnemies, idx) {
   const visited = new Set(['ZhuLinGuWu']);
   const fogByRegion = {};
 
-  // 1. BellManager big-map mask unlocks
   const bells = isPlainObject(doc.BellManager) ? doc.BellManager : {};
   for (const rawName of Array.isArray(bells.UnLockBigMapMaskWidgetNames) ? bells.UnLockBigMapMaskWidgetNames : []) {
     const m = idx.resolveMap(rawName);
@@ -227,7 +233,6 @@ function detectVisitedRegions(doc, globalEnemies, idx) {
     }
   }
 
-  // 2. MapSubsystem unlocked fog regions (only if >= 1 fog zone unlocked)
   const mapSub = isPlainObject(doc.MapSubsystem) ? doc.MapSubsystem : {};
   const masks = isPlainObject(mapSub.UnLockMaskInfos) ? mapSub.UnLockMaskInfos : {};
   for (const [rawRegion, layers] of Object.entries(masks)) {
@@ -241,7 +246,6 @@ function detectVisitedRegions(doc, globalEnemies, idx) {
     }
   }
 
-  // 3. Current level / map ID
   const gs = isPlainObject(doc.PBZGameSystem) ? doc.PBZGameSystem : {};
   const inv = isPlainObject(doc.Inventory) ? doc.Inventory : {};
   for (const raw of [inv.CurrentMapID, gs.CurrentLevelName]) {
@@ -249,7 +253,6 @@ function detectVisitedRegions(doc, globalEnemies, idx) {
     if (m) visited.add(m.id);
   }
 
-  // 4. Regions where a BOSS from BossRecord was actually attempted/defeated
   const bossRoot = isPlainObject(doc.BossRecord) ? doc.BossRecord : {};
   const bossById = new Map(globalEnemies.filter((e) => e.isBoss).map((e) => [e.id, e]));
   for (const bossId of Object.keys(bossRoot)) {
@@ -269,11 +272,24 @@ function analyzeExploration(doc, fogByRegion) {
   const craneBells = Array.isArray(bells.ActivateCraneBellIDs) ? bells.ActivateCraneBellIDs : [];
   const totalFogZones = Object.values(fogByRegion).reduce((s, n) => s + n, 0);
 
+  const bellsByRegion = {};
+  const craneBellsByRegion = {};
+  for (const b of activatedBells) {
+    const r = mapBellToRegion(b);
+    if (r) bellsByRegion[r] = (bellsByRegion[r] || 0) + 1;
+  }
+  for (const b of craneBells) {
+    const r = mapBellToRegion(b);
+    if (r) craneBellsByRegion[r] = (craneBellsByRegion[r] || 0) + 1;
+  }
+
   return {
     activatedBellsCount: activatedBells.length,
     craneBellsCount: craneBells.length,
     totalFogZones,
     fogByRegion,
+    bellsByRegion,
+    craneBellsByRegion,
   };
 }
 
@@ -289,6 +305,8 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
   let totalKills = 0;
   let totalBossDeaths = 0;
   let defeatedCount = 0;
+  let firstTryCount = 0;
+  let totalBestTimeMs = 0;
 
   for (const bossId of allBossIds) {
     const codexEntry = codexBossById.get(bossId);
@@ -320,12 +338,17 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
     const bossDeaths = recordEntries.reduce((sum, r) => sum + r.deathCount, 0);
     const defeated = recordEntries.some((r) => r.defeated);
     const attempted = recordEntries.length > 0;
+    const firstTry = defeated && bossDeaths === 0;
     const bestTimes = recordEntries.map((r) => r.bestTimeMs).filter((t) => t !== null);
     const bestTimeMs = bestTimes.length > 0 ? Math.min(...bestTimes) : null;
 
     totalKills += bossKills;
     totalBossDeaths += bossDeaths;
-    if (defeated) defeatedCount++;
+    if (defeated) {
+      defeatedCount++;
+      if (bestTimeMs !== null) totalBestTimeMs += bestTimeMs;
+    }
+    if (firstTry) firstTryCount++;
 
     const ownMapId = codexEntry?.ownMapId || '';
     const mapInfo = idx.resolveMap(ownMapId);
@@ -346,6 +369,7 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
       discovered: Boolean(codexEntry?.discovered || attempted),
       defeated,
       attempted,
+      firstTry,
       totalKills: bossKills,
       totalDeaths: bossDeaths,
       bestTimeMs,
@@ -372,8 +396,10 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
     totalCatalogBosses: codexBossById.size,
     defeatedCount,
     attemptedCount: rows.filter((r) => r.attempted).length,
+    firstTryCount,
     totalKills,
     totalBossDeaths,
+    totalBestTimeMs,
     topHardestBosses,
     rows,
   };
@@ -381,10 +407,15 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
 
 function analyzeEquipment(doc, catalogs, idx, lang) {
   const inv = isPlainObject(doc.Inventory) ? doc.Inventory : {};
+  const equippedMain = new Set((Array.isArray(inv.MainWeapons) ? inv.MainWeapons : []).filter((x) => x && x !== 'None'));
+  const activeMainId = typeof inv.CurrentMainWeaponID === 'string' ? inv.CurrentMainWeaponID : '';
+  const equippedPhantom = new Set((Array.isArray(inv.ShaqiWeapons) ? inv.ShaqiWeapons : []).filter((x) => x && x !== 'None'));
+  const equippedAccessories = new Set((Array.isArray(inv.AccessoryIDs) ? inv.AccessoryIDs : []).filter((x) => x && x !== 'None'));
+
   const specs = [
-    { category: 'main-weapon', label: lang === 'es' ? 'Armas Principales' : 'Main Weapons', field: 'MainWeaponInfos', levelField: 'WeaponLevel', defaultLevel: 1 },
-    { category: 'phantom-weapon', label: 'Phantom Edges', field: 'ShaChiWeaponInfo', levelField: 'ShaChiWeaponLevel', defaultLevel: 1 },
-    { category: 'accessory', label: lang === 'es' ? 'Accesorios' : 'Accessories', field: 'AccessoryInfos', levelField: 'CurrentLevel', defaultLevel: 0 },
+    { category: 'main-weapon', label: lang === 'es' ? 'Armas Principales' : 'Main Weapons', field: 'MainWeaponInfos', levelField: 'WeaponLevel', defaultLevel: 1, eqSet: equippedMain },
+    { category: 'phantom-weapon', label: 'Phantom Edges', field: 'ShaChiWeaponInfo', levelField: 'ShaChiWeaponLevel', defaultLevel: 1, eqSet: equippedPhantom },
+    { category: 'accessory', label: lang === 'es' ? 'Accesorios' : 'Accessories', field: 'AccessoryInfos', levelField: 'CurrentLevel', defaultLevel: 0, eqSet: equippedAccessories },
   ];
 
   const categories = {};
@@ -406,6 +437,8 @@ function analyzeEquipment(doc, catalogs, idx, lang) {
         category: spec.category,
         name: pickLocalized(idx.tr.equipment?.[catItem.id], catItem, catItem.id, lang),
         owned,
+        equipped: owned && spec.eqSet.has(catItem.id),
+        isActiveMain: spec.category === 'main-weapon' && catItem.id === activeMainId,
         level,
         maxLevel: catItem.maxLevel ?? 1,
         snapSoul: Boolean(ownedRec?.AlreadySnapSoul),
@@ -424,6 +457,8 @@ function analyzeEquipment(doc, catalogs, idx, lang) {
         category: spec.category,
         name: pickLocalized(idx.tr.equipment?.[id], null, id, lang),
         owned: true,
+        equipped: spec.eqSet.has(id),
+        isActiveMain: spec.category === 'main-weapon' && id === activeMainId,
         level,
         maxLevel: Math.max(level, spec.defaultLevel),
         snapSoul: Boolean(ownedRec.AlreadySnapSoul),
@@ -434,6 +469,7 @@ function analyzeEquipment(doc, catalogs, idx, lang) {
     }
 
     items.sort((a, b) => {
+      if (a.equipped !== b.equipped) return a.equipped ? -1 : 1;
       if (a.owned !== b.owned) return a.owned ? -1 : 1;
       return a.name.localeCompare(b.name);
     });
@@ -450,12 +486,49 @@ function analyzeEquipment(doc, catalogs, idx, lang) {
   return categories;
 }
 
-function analyzeQuests(doc, idx, lang) {
+function analyzeMedicines(doc, idx, lang) {
+  const inv = isPlainObject(doc.Inventory) ? doc.Inventory : {};
+  const meds = isPlainObject(inv.MedicineInfos) ? inv.MedicineInfos : {};
+  const topMed = typeof inv.TopMedicine === 'string' ? inv.TopMedicine : '';
+  const bottomMed = typeof inv.BottomMedicine === 'string' ? inv.BottomMedicine : '';
+
+  return Object.entries(meds).map(([id, val]) => ({
+    id,
+    name: pickLocalized(idx.tr.medicines?.[id], idx.itemById.get(id), id, lang),
+    currentLevel: val?.CurrentLevel ?? 0,
+    currentTime: val?.CurrentTime ?? 0,
+    maxTime: val?.MaxTime ?? 0,
+    equippedSlot: id === topMed ? 'top' : (id === bottomMed ? 'bottom' : null),
+  }));
+}
+
+function analyzeLoadout(doc, equipment, medicines) {
+  const inv = isPlainObject(doc.Inventory) ? doc.Inventory : {};
+  const findEq = (cat, id) => equipment[cat]?.items.find((x) => x.id === id) || null;
+  const findMed = (id) => medicines.find((m) => m.id === id) || null;
+
+  const mainIds = (Array.isArray(inv.MainWeapons) ? inv.MainWeapons : []).filter((x) => x && x !== 'None');
+  const activeMainWeaponId = typeof inv.CurrentMainWeaponID === 'string' ? inv.CurrentMainWeaponID : '';
+  const phantomIds = (Array.isArray(inv.ShaqiWeapons) ? inv.ShaqiWeapons : []).filter((x) => x && x !== 'None');
+  const accessoryIds = Array.isArray(inv.AccessoryIDs) ? inv.AccessoryIDs : [];
+
+  return {
+    activeMainWeaponId,
+    mainWeapons: mainIds.map((id) => findEq('main-weapon', id)).filter(Boolean),
+    phantomWeapons: phantomIds.map((id) => findEq('phantom-weapon', id)).filter(Boolean),
+    accessorySlotTotal: accessoryIds.length || 6,
+    accessories: accessoryIds.filter((x) => x && x !== 'None').map((id) => findEq('accessory', id)).filter(Boolean),
+    topMedicine: inv.TopMedicine && inv.TopMedicine !== 'None' ? findMed(inv.TopMedicine) : null,
+    bottomMedicine: inv.BottomMedicine && inv.BottomMedicine !== 'None' ? findMed(inv.BottomMedicine) : null,
+  };
+}
+
+function parseQuestsList(doc, idx, lang) {
   const narrative = isPlainObject(doc.Narrative) ? doc.Narrative : {};
   const savedQuests = Array.isArray(narrative.NarrativeSavedQuests) ? narrative.NarrativeSavedQuests : [];
   const typeLabels = QUEST_TYPE_LABELS[lang] || QUEST_TYPE_LABELS.en;
 
-  const allQuests = savedQuests.map((q) => {
+  return savedQuests.map((q) => {
     const qc = String(q.QuestClass || '');
     const parts = qc.split('/');
     const questTypeRaw = parts.length >= 5 ? parts[4] : 'Other';
@@ -479,6 +552,7 @@ function analyzeQuests(doc, idx, lang) {
 
     return {
       shortName,
+      questClass: qc,
       displayName,
       type: questTypeRaw,
       typeLabel: typeLabels[questTypeRaw] || questTypeRaw,
@@ -490,9 +564,61 @@ function analyzeQuests(doc, idx, lang) {
       lastDirtyTime,
     };
   });
+}
 
-  const tutorials = allQuests.filter((q) => q.type === 'Tutorial');
-  const storyQuests = allQuests.filter((q) => q.type !== 'Tutorial');
+export function buildContainerRegretsTimeline(parsed, currentSlotName, idx, lang) {
+  const currentDoc = parsed.slots.get(currentSlotName)?.document;
+  if (!currentDoc) return [];
+
+  const currentQuests = parseQuestsList(currentDoc, idx, lang);
+  const regretQuests = currentQuests.filter((q) => q.isRegret);
+  if (regretQuests.length === 0) return [];
+
+  // Sort all playable slots in container chronologically oldest -> newest
+  const orderedSlots = [];
+  for (const [slotName, s] of parsed.slots.entries()) {
+    if (!isPlayableSlot(slotName, s.document)) continue;
+    const dt = String(s.document.PBZGameSystem?.DateTimeString || '');
+    const qMap = new Map(parseQuestsList(s.document, idx, lang).map((q) => [q.shortName, q]));
+    orderedSlots.push({ slotName, dateTime: dt, qMap });
+  }
+  orderedSlots.sort((a, b) => a.dateTime.localeCompare(b.dateTime));
+
+  return regretQuests.map((rq) => {
+    let lastSalvageSlot = null;
+    let firstFailedSlot = null;
+    for (const snap of orderedSlots) {
+      const q = snap.qMap.get(rq.shortName);
+      if (!q) continue;
+      if (!q.isRegret) {
+        lastSalvageSlot = { slotName: snap.slotName, dateTime: snap.dateTime, completion: q.completion };
+      } else if (!firstFailedSlot) {
+        firstFailedSlot = { slotName: snap.slotName, dateTime: snap.dateTime };
+      }
+    }
+    return {
+      shortName: rq.shortName,
+      displayName: rq.displayName,
+      typeLabel: rq.typeLabel,
+      isFailed: rq.isFailed,
+      lastSalvageSlot,
+      firstFailedSlot,
+    };
+  });
+}
+
+function analyzeQuests(doc, parsed, currentSlotName, idx, lang) {
+  const allQuests = parseQuestsList(doc, idx, lang);
+  const containerRegrets = buildContainerRegretsTimeline(parsed, currentSlotName, idx, lang);
+  const regretByName = new Map(containerRegrets.map((r) => [r.shortName, r]));
+
+  const enriched = allQuests.map((q) => ({
+    ...q,
+    salvageInfo: regretByName.get(q.shortName) || null,
+  }));
+
+  const tutorials = enriched.filter((q) => q.type === 'Tutorial');
+  const storyQuests = enriched.filter((q) => q.type !== 'Tutorial');
 
   const typeOrder = { Main: 0, Branch: 1, Simple: 2, Collect: 3, Other: 4 };
   const statusWeight = (q) => (q.isRegret ? 0 : q.completion === 'QC_Started' ? 1 : q.completion === 'QC_Succeded' ? 2 : 3);
@@ -513,6 +639,7 @@ function analyzeQuests(doc, idx, lang) {
     startedCount: allQuests.filter((q) => q.completion === 'QC_Started').length,
     failedCount: allQuests.filter((q) => q.completion === 'QC_Failed').length,
     regretCount: allQuests.filter((q) => q.isRegret).length,
+    containerRegrets,
     quests: storyQuests,
     tutorials,
   };
@@ -566,10 +693,43 @@ function analyzeLiterature(doc, catalogs, visitedRegions, idx, lang) {
   const sortEntries = (arr) =>
     arr.sort((a, b) => a.regionOrder - b.regionOrder || a.displayOrder - b.displayOrder || a.id.localeCompare(b.id));
 
-  const books = sortEntries((catalogs.codexBooks?.books || []).map((b) => mapEntry(b, 'book')));
   const pages = sortEntries((catalogs.codexBooks?.pages || []).map((p) => mapEntry(p, 'page')));
-  const flowers = sortEntries((catalogs.codexMemories?.flowers || []).map((f) => mapEntry(f, 'flower')));
+  const pagesByParent = new Map();
+  for (const p of pages) {
+    if (!p.parentId) continue;
+    if (!pagesByParent.has(p.parentId)) pagesByParent.set(p.parentId, []);
+    pagesByParent.get(p.parentId).push(p);
+  }
+
+  const books = sortEntries((catalogs.codexBooks?.books || []).map((b) => {
+    const base = mapEntry(b, 'book');
+    const children = pagesByParent.get(base.id) || [];
+    return {
+      ...base,
+      childPages: children,
+      ownedPagesCount: children.filter((c) => c.owned).length,
+      totalPagesCount: children.length,
+    };
+  }));
+
   const petals = sortEntries((catalogs.codexMemories?.petals || []).map((p) => mapEntry(p, 'petal')));
+  const petalsByParent = new Map();
+  for (const pt of petals) {
+    if (!pt.parentId) continue;
+    if (!petalsByParent.has(pt.parentId)) petalsByParent.set(pt.parentId, []);
+    petalsByParent.get(pt.parentId).push(pt);
+  }
+
+  const flowers = sortEntries((catalogs.codexMemories?.flowers || []).map((f) => {
+    const base = mapEntry(f, 'flower');
+    const children = petalsByParent.get(base.id) || [];
+    return {
+      ...base,
+      childPetals: children,
+      ownedPetalsCount: children.filter((c) => c.owned).length,
+      totalPetalsCount: children.length,
+    };
+  }));
 
   return {
     books: { ownedCount: books.filter((x) => x.owned).length, total: books.length, items: books },
@@ -610,19 +770,7 @@ function analyzeInventory(doc, idx, lang) {
   return { totalRecords: entries.length, activeCount: entries.filter((e) => e.currentAmount > 0).length, entries };
 }
 
-function analyzeMedicines(doc, idx, lang) {
-  const inv = isPlainObject(doc.Inventory) ? doc.Inventory : {};
-  const meds = isPlainObject(inv.MedicineInfos) ? inv.MedicineInfos : {};
-  return Object.entries(meds).map(([id, val]) => ({
-    id,
-    name: pickLocalized(idx.tr.medicines?.[id], idx.itemById.get(id), id, lang),
-    currentLevel: val?.CurrentLevel ?? 0,
-    currentTime: val?.CurrentTime ?? 0,
-    maxTime: val?.MaxTime ?? 0,
-  }));
-}
-
-function buildRegionProgress(idx, visitedRegions, fogByRegion, bosses, enemies, literature) {
+function buildRegionProgress(idx, visitedRegions, exploration, bosses, enemies, literature) {
   return idx.mapsList.map((m) => {
     const rBosses = bosses.rows.filter((b) => b.ownMapId === m.id);
     const rEnemies = enemies.filter((e) => e.ownMapId === m.id);
@@ -634,7 +782,9 @@ function buildRegionProgress(idx, visitedRegions, fogByRegion, bosses, enemies, 
       name: m.name,
       order: m.order,
       visited: visitedRegions.has(m.id),
-      fogZones: fogByRegion[m.id] || 0,
+      fogZones: exploration.fogByRegion[m.id] || 0,
+      bellsCount: exploration.bellsByRegion[m.id] || 0,
+      craneBellsCount: exploration.craneBellsByRegion[m.id] || 0,
       bosses: { done: rBosses.filter((b) => b.defeated).length, total: rBosses.length },
       enemies: { done: rEnemies.filter((e) => e.discovered).length, total: rEnemies.length },
       books: { done: rBooks.filter((b) => b.owned).length, total: rBooks.length },
@@ -700,6 +850,10 @@ function analyzeSlotSummary(slotName, doc, globalData, bosses, equipment, quests
   const nemesisBoss = attemptedBosses.filter((b) => b.totalDeaths > 0).sort((a, b) => b.totalDeaths - a.totalDeaths)[0] || null;
   const fastestBoss = bosses.rows.filter((b) => b.defeated && b.bestTimeMs !== null).sort((a, b) => a.bestTimeMs - b.bestTimeMs)[0] || null;
 
+  const cleanestRegion = regionProgress
+    .filter((r) => r.visited && r.bosses.total > 0)
+    .sort((a, b) => (b.bosses.done / b.bosses.total) - (a.bosses.done / a.bosses.total) || a.order - b.order)[0] || null;
+
   const progressBars = [
     { id: 'bosses', label: lang === 'es' ? 'Jefes derrotados' : 'Bosses Defeated', tab: 'bosses', current: bosses.defeatedCount, total: bosses.totalCatalogBosses },
     { id: 'main-weapons', label: lang === 'es' ? 'Armas principales' : 'Main Weapons', tab: 'arsenal', current: mainWep.ownedCount, total: mainWep.totalCount },
@@ -735,6 +889,9 @@ function analyzeSlotSummary(slotName, doc, globalData, bosses, equipment, quests
     activatedBellsCount: exploration.activatedBellsCount,
     craneBellsCount: exploration.craneBellsCount,
     totalFogZones: exploration.totalFogZones,
+    firstTryCount: bosses.firstTryCount,
+    totalBestTimeMs: bosses.totalBestTimeMs,
+    cleanestRegion: cleanestRegion ? { id: cleanestRegion.id, name: cleanestRegion.name, done: cleanestRegion.bosses.done, total: cleanestRegion.bosses.total } : null,
     nemesis: nemesisBoss ? { bossId: nemesisBoss.bossId, name: nemesisBoss.name, mapName: nemesisBoss.mapName, deaths: nemesisBoss.totalDeaths, kills: nemesisBoss.totalKills } : null,
     fastestKill: fastestBoss ? { bossId: fastestBoss.bossId, name: fastestBoss.name, mapName: fastestBoss.mapName, bestTimeMs: fastestBoss.bestTimeMs } : null,
     visitedRegionCount: regionProgress.filter((r) => r.visited).length,
@@ -774,15 +931,28 @@ export function diffAnalyses(baseAnalysis, targetAnalysis) {
     .filter((q) => q.completion === 'QC_Succeded' && !baseDoneQuests.has(q.shortName))
     .map((q) => ({ shortName: q.shortName, displayName: q.displayName }));
 
+  const baseFlowers = new Set(b.literature.flowers.items.filter((f) => f.owned).map((f) => f.id));
+  const newFlowers = t.literature.flowers.items
+    .filter((f) => f.owned && !baseFlowers.has(f.id))
+    .map((f) => ({ id: f.id, name: f.name }));
+
+  const baseBooks = new Set(b.literature.books.items.filter((bk) => bk.owned).map((bk) => bk.id));
+  const newBooks = t.literature.books.items
+    .filter((bk) => bk.owned && !baseBooks.has(bk.id))
+    .map((bk) => ({ id: bk.id, name: bk.name }));
+
   return {
     playtimeDeltaSec: Math.max(0, (t.summary.gameTimeSeconds || 0) - (b.summary.gameTimeSeconds || 0)),
     deathsDelta: Math.max(0, (t.summary.diedTimes || 0) - (b.summary.diedTimes || 0)),
     dustDelta: (t.summary.dust || 0) - (b.summary.dust || 0),
     newBellsCount: Math.max(0, (t.exploration?.activatedBellsCount || 0) - (b.exploration?.activatedBellsCount || 0)),
+    newFogCount: Math.max(0, (t.exploration?.totalFogZones || 0) - (b.exploration?.totalFogZones || 0)),
     newCodexCount: Math.max(0, (targetAnalysis.global.codex.discoveredCount || 0) - (baseAnalysis.global.codex.discoveredCount || 0)),
     newBosses,
     newEquipment,
     newQuestsCompleted,
+    newFlowers,
+    newBooks,
   };
 }
 
@@ -836,11 +1006,12 @@ export function analyzeParsedSave(parsed, catalogs, options = {}) {
 
     const bosses = analyzeBosses(doc, enemiesWithRegionFlag, visitedRegions, idx, lang);
     const equipment = analyzeEquipment(doc, catalogs, idx, lang);
-    const quests = analyzeQuests(doc, idx, lang);
+    const medicines = analyzeMedicines(doc, idx, lang);
+    const loadout = analyzeLoadout(doc, equipment, medicines);
+    const quests = analyzeQuests(doc, parsed, selectedSlotName, idx, lang);
     const literature = analyzeLiterature(doc, catalogs, visitedRegions, idx, lang);
     const inventory = analyzeInventory(doc, idx, lang);
-    const medicines = analyzeMedicines(doc, idx, lang);
-    const regionProgress = buildRegionProgress(idx, visitedRegions, fogByRegion, bosses, enemiesWithRegionFlag, literature);
+    const regionProgress = buildRegionProgress(idx, visitedRegions, exploration, bosses, enemiesWithRegionFlag, literature);
     const cleanupChecklist = buildCleanupChecklist(regionProgress);
     const summary = analyzeSlotSummary(
       selectedSlotName,
@@ -858,6 +1029,7 @@ export function analyzeParsedSave(parsed, catalogs, options = {}) {
 
     slotAnalysis = {
       summary,
+      loadout,
       exploration,
       regionProgress,
       cleanupChecklist,

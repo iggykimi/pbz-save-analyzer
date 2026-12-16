@@ -1,3 +1,5 @@
+![Phantom Blade Zero Save Analyzer](docs/assets/hero-wuxia.png)
+
 # Phantom Blade Zero · Save Analyzer
 
 [![Open Live Web Tool](https://img.shields.io/badge/Open_Live_Web_Tool-GitHub_Pages-e03e3e?style=for-the-badge)](https://iggykimi.github.io/pbz-save-analyzer/)
@@ -9,20 +11,21 @@ A **100% read-only, spoiler-safe** save file analyzer and 100% completion tracke
 
 ---
 
-## Features (v2.0)
+## Features (v3.0)
 
 - **100% Client-Side & Read-Only:** Decrypts `PBZS v3` containers (`AES-256-GCM`) and decompresses Oodle slots via WebAssembly (`oozextract`) directly in memory. Zero uploads, zero risk of save corruption.
+- **Equipped Loadout Showcase:** Inspect your active Main Weapons (and currently drawn blade), Shaqi Weapons, Accessory Talismans, and equipped Top/Bottom Medicines right on the Overview — each clickable for full specs.
+- **In-Container & Backup Time Machine:** Scans every slot inside your loaded `PBZSaveGame.sav` (`AutoSave0`, `ManualSave1..N`, `ChapterStartSave`, etc.) — **both client-side on GitHub Pages and across local backups** — to pinpoint the exact save slot or backup where a failed/locked quest was still alive, with **1-click slot switching**.
+- **Interactive Slot & Backup Comparator:** Diff any two slots (`ManualSave2` → `AutoSave0`) or backups to see completion delta, newly defeated bosses, unlocked weapons/Phantom Edges/accessories, play time delta, and deaths delta.
 - **Spoiler-Safe by Default (3 Modes):**
   - **Spoiler-Free (Default):** Masks unvisited campaign regions and undiscovered bosses, weapons, accessories, and codex entries behind click-to-reveal cards.
   - **Visited Regions Only:** Shows missing items only inside regions you have already explored.
   - **Show All:** Reveals the full 100% catalog (`?spoilers=all` or sidebar switch).
-- **Ordered by Campaign Progression:** Regions, bosses, and codex collectibles follow actual story order (1 → 13), plus a **Visited Regions Cleanup Checklist** showing what remains in areas you've already reached.
-- **Combat & Exploration Analytics:** Tracks your **66-Day Lifespan seal**, **Your Nemesis**, **Fastest Victory**, **Top Hardest Bosses chart**, **Activated Bells**, and **Unlocked Map Fog Zones**.
-- **Detail Drawer & `Ctrl+K` Quick Search:** Click any discovered boss, weapon, or collectible to inspect full stats with direct Fextralife Wiki and MapGenie search links.
-- **Shareable Progress Card (PNG):** Export a spoiler-free `1200×630` wuxia summary card directly from your browser.
-- **Bilingual UI (English & Español):** Zero raw Chinese strings in the UI — all 177 codex entries, 112 items, equipment, regions, and quests are localized cleanly.
-- **Custom AES Key Override:** Configurable in Settings (`⚙`) in case a future game patch rotates the PBZS save key.
-- **Local Companion (Optional):** Run `start-analyzer.bat` (Node.js 20+) on Windows to auto-detect your Steam `PBZSaveGame.sav`, scan `1RealTime` / `2Hourly` / `3Daily` backups for **Time Machine** missable quest recovery, and view **Session Progress** diffs.
+- **Ordered by Campaign Progression & Cleanup Checklist:** Regions, bosses, and codex collectibles follow actual story order (1 → 13), with per-region **Activated Bells** counts and an interactive **Visited Regions Cleanup Checklist** (click any item to open its Detail Drawer).
+- **Boss Mastery & Armory Upgrades:** Tracks **1st Try** flawless victories, total fastest boss rush time, attempt ratio sorting, and Armory upgrade pips + medicine capacity pips.
+- **Hierarchical Codex (Books & Flowers):** Inspect collected Flower Petals and multi-page Document Chapters inside parent cards and detail drawers.
+- **Visual Share Card Preview & PNG Export:** Preview and download a spoiler-free `1200×630` wuxia summary card directly from your browser.
+- **Bilingual UI (English & Español) & `Ctrl+K` Search:** Zero raw Chinese strings in the UI — keyboard-navigable `Ctrl+K` command palette, bespoke domain SVG iconography, and custom AES key override in Settings (`⚙`).
 
 ---
 
@@ -39,7 +42,7 @@ A **100% read-only, spoiler-safe** save file analyzer and 100% completion tracke
 ### Option A: Instant Web Tool (Recommended — Zero Setup)
 1. Open **[iggykimi.github.io/pbz-save-analyzer](https://iggykimi.github.io/pbz-save-analyzer/)**.
 2. Drag and drop `PBZSaveGame.sav` onto the page (or click **Choose .sav file**).
-3. Switch save slots (`AutoSave0`, `ManualSave1..N`, etc.) from the top bar.
+3. Switch save slots (`AutoSave0`, `ManualSave1..N`, etc.) from the top bar or Time Machine.
 
 ### Option B: Local Auto-Sync Companion (Node.js 20+)
 1. Download the latest release ZIP from **[Releases](https://github.com/iggykimi/pbz-save-analyzer/releases)** or clone this repo.
@@ -55,11 +58,12 @@ A **100% read-only, spoiler-safe** save file analyzer and 100% completion tracke
 
 ## Resumen en Español
 
-**Phantom Blade Zero Save Analyzer** es una herramienta web **100% de solo lectura y libre de spoilers** para analizar tu partida (`PBZSaveGame.sav`):
+**Phantom Blade Zero Save Analyzer v3.0** es una herramienta web **100% de solo lectura y libre de spoilers** para analizar tu partida (`PBZSaveGame.sav`):
 - Accede directamente desde **[iggykimi.github.io/pbz-save-analyzer](https://iggykimi.github.io/pbz-save-analyzer/)** sin instalar ni clonar nada (también instalable como PWA offline).
-- **Sin spoilers por defecto:** oculta jefes, armas, accesorios y regiones que aún no hayas pisado.
-- Muestra tu cuenta atrás de **66 días**, **Tu Némesis**, gráfica de jefes más duros, campanas y niebla del mapa, lista de limpieza por zonas exploradas, búsqueda rápida `Ctrl+K` y descarga de **Tarjeta PNG**.
-- En modo local (`start-analyzer.bat`), añade **Máquina del Tiempo** para buscar en tus backups en qué archivo seguía viva una misión fallida y comparador de sesión.
+- **Equipamiento actual:** Armas principales (con arma activa destacada), armas Shaqi, amuletos y medicinas equipadas.
+- **Máquina del Tiempo en navegador y local:** Detecta en qué slot del mismo `.sav` (o backup local) seguía viva una misión fallida, con cambio de slot en un clic.
+- **Comparador de slots y backups:** Compara cualquier par de slots para ver jefes derrotados, armas, tiempo y muertes entre dos puntos de tu partida.
+- **Sin spoilers por defecto:** Oculta jefes, armas, accesorios y regiones que aún no hayas pisado, con **Códice jerárquico** (pétalos y capítulos), medallas **1.er intento**, campanas por región, búsqueda rápida `Ctrl+K` con teclado y **Vista previa + descarga de Tarjeta PNG**.
 
 ---
 

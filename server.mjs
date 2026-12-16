@@ -211,6 +211,10 @@ function getParsedLocalSave(relPath) {
   return { rel, parsed, mtime: st.mtime.toISOString(), size: st.size };
 }
 
+/**
+ * Scans EVERY playable slot across PBZSaveGame.sav + all rolling backups
+ * chronologically so ManualSave2 (or any older slot inside any .sav) is found.
+ */
 function buildRegretsTimeline(lang) {
   const { files } = listLocalSaves();
   if (files.length === 0) return { available: false, regrets: [] };
@@ -218,33 +222,44 @@ function buildRegretsTimeline(lang) {
   const currentFile = files.find((f) => f.id === 'PBZSaveGame.sav') || files[0];
   const currentAnalysis = analyzeParsedSave(getParsedLocalSave(currentFile.id).parsed, CATALOGS, { lang });
   const regretQuests = currentAnalysis.slot?.quests.quests.filter((q) => q.isRegret) || [];
-  if (regretQuests.length === 0) return { available: true, scannedCount: 1, regrets: [] };
+  if (regretQuests.length === 0) return { available: true, scannedFiles: 1, scannedSlots: 1, regrets: [] };
 
-  // Sort backups chronologically oldest -> newest (3Daily + 2Hourly + 1RealTime)
-  const orderedBackups = [...files].sort((a, b) => a.mtimeMs - b.mtimeMs);
-  const snapshots = [];
-  for (const f of orderedBackups) {
+  const allSlotSnapshots = [];
+  for (const f of files) {
     try {
       const { parsed } = getParsedLocalSave(f.id);
-      const a = analyzeParsedSave(parsed, CATALOGS, { lang });
-      const qMap = new Map((a.slot?.quests.quests || []).map((q) => [q.shortName, q]));
-      snapshots.push({
-        file: f.id,
-        group: f.group,
-        slot: a.selectedSlotName,
-        dateTime: a.slot?.summary.dateTime || '',
-        qMap,
-      });
+      for (const [slotName, slotObj] of parsed.slots.entries()) {
+        if (!slotObj.document || slotName === '__Advanced__' || slotName === '__Achievements__') continue;
+        if (!slotObj.document.Narrative?.NarrativeSavedQuests) continue;
+        const dt = String(slotObj.document.PBZGameSystem?.DateTimeString || '');
+        const qMap = new Map();
+        for (const q of slotObj.document.Narrative.NarrativeSavedQuests) {
+          const shortName = String(q.QuestClass || '').split('/').pop().split('.')[0];
+          const comp = String(q.QuestCompletion || '').split('::').pop();
+          const hasLocked = (q.QuestBranches || []).some((b) => String(b.BranchType || '').endsWith('BranchLocked'));
+          qMap.set(shortName, { completion: comp, isRegret: comp === 'QC_Failed' || hasLocked });
+        }
+        allSlotSnapshots.push({ file: f.id, group: f.group, slot: slotName, dateTime: dt, qMap });
+      }
     } catch {
       // Skip unreadable backup
     }
   }
 
+  // Chronological oldest -> newest across all slots & files; prefer PBZSaveGame.sav on exact timestamp tie
+  allSlotSnapshots.sort((a, b) => {
+    const cmp = a.dateTime.localeCompare(b.dateTime);
+    if (cmp !== 0) return cmp;
+    if (a.file === 'PBZSaveGame.sav' && b.file !== 'PBZSaveGame.sav') return 1;
+    if (b.file === 'PBZSaveGame.sav' && a.file !== 'PBZSaveGame.sav') return -1;
+    return 0;
+  });
+
   const regrets = regretQuests.map((rq) => {
     let lastSalvageBackup = null;
     let firstFailedBackup = null;
 
-    for (const snap of snapshots) {
+    for (const snap of allSlotSnapshots) {
       const q = snap.qMap.get(rq.shortName);
       if (!q) continue;
       if (!q.isRegret) {
@@ -275,30 +290,37 @@ function buildRegretsTimeline(lang) {
     };
   });
 
-  return { available: true, scannedCount: snapshots.length, regrets };
+  return {
+    available: true,
+    scannedFiles: files.length,
+    scannedSlots: allSlotSnapshots.length,
+    regrets,
+  };
 }
 
-function buildSessionDiff(baseParam, targetParam, lang) {
+function buildSessionDiff(baseParam, targetParam, baseSlotParam, targetSlotParam, lang) {
   const { files } = listLocalSaves();
-  if (files.length < 2) return { available: false };
+  if (files.length === 0) return { available: false };
 
   const targetId = targetParam || 'PBZSaveGame.sav';
   let baseId = baseParam;
   if (!baseId) {
     const daily = files.filter((f) => f.group === '3Daily').sort((a, b) => b.mtimeMs - a.mtimeMs);
     const hourly = files.filter((f) => f.group === '2Hourly').sort((a, b) => b.mtimeMs - a.mtimeMs);
-    baseId = daily[0]?.id || hourly[1]?.id || files[files.length - 1].id;
+    baseId = daily[0]?.id || hourly[1]?.id || files[files.length - 1]?.id || targetId;
   }
 
   const baseParsed = getParsedLocalSave(baseId);
   const targetParsed = getParsedLocalSave(targetId);
-  const baseA = analyzeParsedSave(baseParsed.parsed, CATALOGS, { lang });
-  const targetA = analyzeParsedSave(targetParsed.parsed, CATALOGS, { lang });
+  const baseA = analyzeParsedSave(baseParsed.parsed, CATALOGS, { lang, slotName: baseSlotParam || null });
+  const targetA = analyzeParsedSave(targetParsed.parsed, CATALOGS, { lang, slotName: targetSlotParam || null });
 
   return {
     available: true,
     baseFile: baseParsed.rel,
     targetFile: targetParsed.rel,
+    baseSlot: baseA.selectedSlotName,
+    targetSlot: targetA.selectedSlotName,
     baseDate: baseA.slot?.summary.dateTime || '',
     targetDate: targetA.slot?.summary.dateTime || '',
     diff: diffAnalyses(baseA, targetA),
@@ -387,7 +409,9 @@ const server = http.createServer(async (req, res) => {
       const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'es';
       const base = url.searchParams.get('base');
       const target = url.searchParams.get('target');
-      return sendJson(res, 200, buildSessionDiff(base, target, lang));
+      const baseSlot = url.searchParams.get('baseSlot');
+      const targetSlot = url.searchParams.get('targetSlot');
+      return sendJson(res, 200, buildSessionDiff(base, target, baseSlot, targetSlot, lang));
     }
 
     if (req.method === 'POST' && pathname === '/api/analyze-upload') {
