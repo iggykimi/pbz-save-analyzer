@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pbz-analyzer-1.0.0-r6';
+const CACHE_NAME = 'pbz-analyzer-1.0.0-r7';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -1,7 +1,7 @@
 {
   "name": "pbz-save-analyzer",
   "version": "1.0.0",
-  "description": "Read-only, spoiler-safe save analyzer & 100% progress tracker for Phantom Blade Zero (client-side browser + local auto-sync)",
+  "description": "Read-only, spoiler-safe save analyzer and progress tracker for Phantom Blade Zero (browser + local auto-sync)",
   "type": "module",
   "license": "MIT",
   "scripts": {

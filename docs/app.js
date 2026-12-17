@@ -344,7 +344,7 @@ function formatQuestBranchStatus(branchType) {
   return { cls: '', label: branchType };
 }
 
-// Rich Detail Drawer (stat strip + clean dl specs + wrapping Copy ID)
+// Detail drawer (stat strip, dl specs, wrapping Copy ID)
 function openDetailDrawer({ kicker, title, summaryStats = [], specs = [], internalId = null, wikiQuery, extraSection = null }) {
   const dTxt = t().drawer;
   els.detailKicker.textContent = kicker;
@@ -704,7 +704,7 @@ function drawSearchHitRows() {
   );
 }
 
-// Rich Share Card Preview Modal + PNG Copy/Download
+// Share card preview modal + PNG copy/download
 async function openShareCardModal() {
   if (!state.analysis?.slot) return;
   const s = state.analysis.slot.summary;
@@ -763,7 +763,7 @@ async function openShareCardModal() {
   ctx.font = `700 15px ${font}`;
   ctx.fillText('PHANTOM BLADE ZERO · SAVE ANALYZER', 112, 76);
 
-  // Concrete headline stat only (no region or boss names, so the card is spoiler-safe)
+  // Headline stat only (no region or boss names, so the card is spoiler-safe)
   const pct = Math.max(0, Math.min(100, Number(s.overallCompletionPct) || 0));
   ctx.fillStyle = '#d3ccbf';
   ctx.font = `600 14px ${font}`;
@@ -845,10 +845,9 @@ function renderLanding() {
   els.sourceLabel.textContent = `· ${t().noLocalSource}`;
 
   const copyBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: async (e) => { await navigator.clipboard.writeText(txt.wherePath); e.currentTarget.textContent = `${t().copied} ✓`; } }, txt.copyPath);
-  const feature = (icon, title, desc) => h(
+  const feature = (title, desc) => h(
     'li',
     { class: 'landing-feature' },
-    h('span', { class: 'landing-feature-ico' }, svgIcon(icon)),
     h('h3', {}, title),
     h('p', {}, desc),
   );
@@ -920,9 +919,9 @@ function renderLanding() {
       h(
         'ul',
         { class: 'landing-feature-grid' },
-        feature('ico-bosses', txt.f1Title, txt.f1Desc),
-        feature('ico-arsenal', txt.f2Title, txt.f2Desc),
-        feature('ico-achievements', txt.f3Title, txt.f3Desc),
+        feature(txt.f1Title, txt.f1Desc),
+        feature(txt.f2Title, txt.f2Desc),
+        feature(txt.f3Title, txt.f3Desc),
       ),
     ),
     h(
@@ -1066,7 +1065,7 @@ function renderSummary() {
     buildCompletionRing(s.overallCompletionPct, txt.completionTitle),
   );
 
-  // Equipped Loadout Showcase
+  // Equipped loadout
   const lo = slot.loadout;
   const loadoutSection = lo
     ? h(
@@ -1123,7 +1122,7 @@ function renderSummary() {
       )
     : null;
 
-  // Regrets + Built-In In-Container Time Machine
+  // Missable quests and slot lookup
   const regrets = slot.quests.quests.filter((q) => q.isRegret);
   const tmBox = h('div', { class: 'tm-results', hidden: !state.regretsTimeline });
   if (state.regretsTimeline) renderRegretsTimelineResults(tmBox, state.regretsTimeline);
@@ -1162,9 +1161,9 @@ function renderSummary() {
         ),
         tmBox,
       )
-    : h('section', { class: 'action-strip is-clean' }, h('strong', {}, txt.noRegretsTitle), h('span', { style: 'color:var(--text-muted);font-size:12.5px' }, txt.noRegretsDesc));
+    : h('section', { class: 'action-strip is-clean' }, h('strong', {}, txt.noRegretsTitle), txt.noRegretsDesc ? h('span', { style: 'color:var(--text-muted);font-size:12.5px' }, txt.noRegretsDesc) : null);
 
-  // Interactive Session / Slot Comparator
+  // Slot comparator
   const compareOptions = [];
   if (state.mode === 'local') {
     compareOptions.push(['__auto__', txt.compareDailyOpt]);
@@ -1234,7 +1233,7 @@ function renderSummary() {
     );
   }
 
-  // Combat Highlights (clean hairline strip)
+  // Combat highlights
   const highlightsSection = h(
     'section',
     { class: 'ed-section' },
@@ -1271,7 +1270,7 @@ function renderSummary() {
 
   const journeySection = h('section', { class: 'ed-section' }, h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, svgIcon('ico-compass-pin'), txt.journeyTitle), h('span', { class: 'badge badge-muted num' }, `${s.visitedRegionCount} / ${s.totalRegionCount}`)), h('div', { class: 'region-grid' }, regionCards));
 
-  // Clickable Cleanup Checklist
+  // Cleanup checklist
   const cleanupSection = h(
     'section',
     { class: 'ed-section' },
@@ -1298,7 +1297,7 @@ function renderSummary() {
       : h('div', { class: 'empty-state' }, txt.cleanupAllClear),
   );
 
-  // Category Bento
+  // Category grid
   const catIconMap = { bosses: 'ico-bosses', 'main-weapons': 'ico-sword', 'phantom-edges': 'ico-spear', accessories: 'ico-ring', 'codex-enemies': 'ico-codex', books: 'ico-codex', flowers: 'ico-flower', quests: 'ico-quests' };
   const bentoSection = h(
     'section',
@@ -1345,7 +1344,7 @@ function renderBosses() {
     'section',
     { class: 'section-banner bosses-bg' },
     bannerImg('bosses', '68% 42%'),
-    h('div', {}, h('h1', {}, txt.bannerTitle || txt.title), h('p', {}, txt.bannerDesc)),
+    h('div', {}, h('h1', {}, txt.bannerTitle || txt.title), txt.bannerDesc ? h('p', {}, txt.bannerDesc) : null),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${bosses.codexDefeatedCount ?? bosses.defeatedCount} / ${bosses.totalCatalogBosses}`), h('span', { class: 'section-banner-lbl' }, txt.defeated)),
   );
 
@@ -1620,7 +1619,7 @@ function renderArsenal() {
     'section',
     { class: 'section-banner arsenal-bg' },
     bannerImg('arsenal', '62% 45%'),
-    h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
+    h('div', {}, h('h1', {}, txt.bannerTitle), txt.bannerDesc ? h('p', {}, txt.bannerDesc) : null),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${catData.ownedCount} / ${catData.totalCount}`), h('span', { class: 'section-banner-lbl' }, catData.label)),
   );
 
@@ -1748,7 +1747,7 @@ function renderQuests() {
     'section',
     { class: 'section-banner quests-bg' },
     bannerImg('quests', '64% 38%'),
-    h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
+    h('div', {}, h('h1', {}, txt.bannerTitle), txt.bannerDesc ? h('p', {}, txt.bannerDesc) : null),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${quests.succeededCount} / ${quests.total}`), h('span', { class: 'section-banner-lbl' }, txt.okBadge)),
   );
 
@@ -1920,7 +1919,7 @@ function renderCodex() {
     'section',
     { class: 'section-banner codex-bg' },
     bannerImg('codex', '60% 45%'),
-    h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
+    h('div', {}, h('h1', {}, txt.bannerTitle), txt.bannerDesc ? h('p', {}, txt.bannerDesc) : null),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${ownedSourceCount} / ${sourceRows.length}`), h('span', { class: 'section-banner-lbl' }, txt[f.codexKind] || txt.enemies)),
   );
 
@@ -2024,7 +2023,7 @@ function renderCodex() {
       );
     }
 
-    // Compact 3-column Bestiary / Page / Petal index row (no spammed "Missing" pills)
+    // Compact index row (no repeated missing pills)
     const dotCls = r.isBoss ? 'is-boss' : ((r.enemyType === 'HumanMaster' || r.enemyType === 'Puppet') ? 'is-elite' : '');
     return h(
       'article',
@@ -2113,7 +2112,7 @@ function renderInventory() {
     'section',
     { class: 'section-banner inventory-bg' },
     bannerImg('inventory', '70% 45%'),
-    h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
+    h('div', {}, h('h1', {}, txt.bannerTitle), txt.bannerDesc ? h('p', {}, txt.bannerDesc) : null),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, String(inventory.activeCount)), h('span', { class: 'section-banner-lbl' }, txt.current)),
   );
 
@@ -2186,7 +2185,7 @@ function renderAchievements() {
     'section',
     { class: 'section-banner achievements-bg' },
     bannerImg('achievements', '64% 34%'),
-    h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
+    h('div', {}, h('h1', {}, txt.bannerTitle), txt.bannerDesc ? h('p', {}, txt.bannerDesc) : null),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${achievements.unlockedCount} / ${totalCount}`), h('span', { class: 'section-banner-lbl num' }, `${unlockedPct}%`)),
   );
 
@@ -2667,20 +2666,23 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 (async () => {
   updateStaticChrome();
   try {
-    const health = await fetch('/api/health');
-    if (health.ok) {
-      const hJson = await health.json();
-      if (hJson.localSavesAvailable) {
-        state.mode = 'local';
-        await loadLocalFilesList();
-        if (state.files.length > 0) {
-          state.currentFile = state.files[0].id;
-          await fetchLocalAnalysis({ file: state.currentFile });
-          return;
+    // GitHub Pages has no API; skip the probe there to avoid a 404 in the console.
+    if (!/(^|\.)github\.io$/i.test(location.hostname)) {
+      const health = await fetch('/api/health');
+      if (health.ok) {
+        const hJson = await health.json();
+        if (hJson.localSavesAvailable) {
+          state.mode = 'local';
+          await loadLocalFilesList();
+          if (state.files.length > 0) {
+            state.currentFile = state.files[0].id;
+            await fetchLocalAnalysis({ file: state.currentFile });
+            return;
+          }
         }
       }
     }
-  } catch { /* GitHub Pages mode */ }
+  } catch { /* static hosting mode */ }
 
   state.mode = 'browser';
   renderLanding();
