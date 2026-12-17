@@ -72,6 +72,7 @@ const els = {
   tabs: [...document.querySelectorAll('[role="tab"]')],
   panels: [...document.querySelectorAll('[role="tabpanel"]')],
   landing: document.getElementById('landing-screen'),
+  layoutRoot: document.querySelector('.layout-root'),
   panelsContainer: document.getElementById('panels-container'),
   sourceLabel: document.getElementById('save-source-label'),
   localSelectors: document.getElementById('local-selectors'),
@@ -134,6 +135,33 @@ function svgIcon(id) {
   u.setAttribute('href', `#${id}`);
   s.append(u);
   return s;
+}
+
+// Official S-GAME artwork banner (lazy-loaded, responsive WebP)
+function bannerImg(name, position = '70% 40%') {
+  return h('img', {
+    class: 'banner-art',
+    src: `./assets/banner-${name}-1280.webp`,
+    srcset: `./assets/banner-${name}-720.webp 720w, ./assets/banner-${name}-1280.webp 1280w`,
+    sizes: '(max-width: 760px) 100vw, 1200px',
+    alt: '',
+    width: 1280,
+    height: 720,
+    loading: 'lazy',
+    decoding: 'async',
+    style: `object-position:${position};`,
+  });
+}
+
+function fillRoundRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
 }
 
 function clearAndAppend(container, ...nodes) {
@@ -230,7 +258,7 @@ function updateStaticChrome() {
     if (spoilerTitles[btn.dataset.spoiler]) btn.title = spoilerTitles[btn.dataset.spoiler];
     btn.setAttribute('aria-pressed', state.spoilerMode === btn.dataset.spoiler ? 'true' : 'false');
   }
-  for (const btn of els.langBtns) {
+  for (const btn of document.querySelectorAll('[data-lang]')) {
     btn.setAttribute('aria-pressed', state.lang === btn.dataset.lang ? 'true' : 'false');
   }
   for (const el of document.querySelectorAll('[data-i18n]')) {
@@ -681,7 +709,8 @@ async function openShareCardModal() {
   if (!state.analysis?.slot) return;
   const s = state.analysis.slot.summary;
   const b = state.analysis.slot.bosses;
-  const txt = t().summary;
+  const txt = t();
+  const ach = state.analysis.global?.achievements || {};
 
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
@@ -689,95 +718,97 @@ async function openShareCardModal() {
   canvas.className = 'share-preview-canvas';
   const ctx = canvas.getContext('2d');
 
+  const loadImg = (src) => new Promise((resolve) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = src; });
+  if (document.fonts?.ready) { try { await document.fonts.ready; } catch { /* ignore */ } }
+  const [bgImg, emblemImg] = await Promise.all([loadImg('./assets/share-bg.webp'), loadImg('./assets/apple-touch-icon.png')]);
+
   ctx.fillStyle = '#0b0a0a';
   ctx.fillRect(0, 0, 1200, 630);
+  if (bgImg) ctx.drawImage(bgImg, 0, 0, 1200, 630);
 
-  const loadImg = (src) => new Promise((resolve) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = src; });
-  const [heroImg, favImg] = await Promise.all([loadImg('./assets/hero-wuxia.png'), loadImg('./assets/favicon.png')]);
-  if (heroImg) {
-    ctx.drawImage(heroImg, 0, 0, 1200, 630);
-    const grad = ctx.createLinearGradient(0, 0, 1080, 0);
-    grad.addColorStop(0, 'rgba(11,10,10,0.97)');
-    grad.addColorStop(0.56, 'rgba(11,10,10,0.88)');
-    grad.addColorStop(1, 'rgba(11,10,10,0.34)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1200, 630);
-  }
+  let grad = ctx.createLinearGradient(0, 0, 1200, 0);
+  grad.addColorStop(0, 'rgba(11,10,10,0.97)');
+  grad.addColorStop(0.42, 'rgba(11,10,10,0.9)');
+  grad.addColorStop(0.7, 'rgba(11,10,10,0.62)');
+  grad.addColorStop(1, 'rgba(11,10,10,0.24)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1200, 630);
+  grad = ctx.createLinearGradient(0, 400, 0, 630);
+  grad.addColorStop(0, 'rgba(11,10,10,0)');
+  grad.addColorStop(1, 'rgba(11,10,10,0.94)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 400, 1200, 230);
 
   ctx.strokeStyle = 'rgba(239,233,223,0.16)';
   ctx.lineWidth = 2;
   ctx.strokeRect(24, 24, 1152, 582);
 
-  if (favImg) ctx.drawImage(favImg, 54, 52, 46, 46);
-  ctx.fillStyle = '#beb6a8';
-  ctx.font = '600 17px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('PHANTOM BLADE ZERO · SAVE ANALYZER', 114, 81);
+  const font = '"Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif';
+  const cream = '#efe9df';
+  const muted = '#beb6a8';
+  const accent = '#c23024';
 
-  ctx.fillStyle = '#efe9df';
-  ctx.font = '700 44px "Cinzel", Georgia, serif';
-  ctx.fillText(s.currentMapName.toUpperCase(), 54, 166, 1080);
+  if (emblemImg) {
+    ctx.save();
+    fillRoundRect(ctx, 54, 48, 44, 44, 10);
+    ctx.clip();
+    ctx.drawImage(emblemImg, 54, 48, 44, 44);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(239,233,223,0.22)';
+    ctx.lineWidth = 1.5;
+    fillRoundRect(ctx, 54, 48, 44, 44, 10);
+    ctx.stroke();
+  }
+  ctx.fillStyle = muted;
+  ctx.font = `700 15px ${font}`;
+  ctx.fillText('PHANTOM BLADE ZERO · SAVE ANALYZER', 112, 76);
 
-  ctx.fillStyle = '#d9a34a';
-  ctx.font = '600 19px "JetBrains Mono", monospace';
-  ctx.fillText(`${txt.cycle} ${s.cycleDisplay} · ${s.difficultyLabel} · ${s.activatedBellsCount} ${txt.bells}`, 54, 204, 1080);
+  // Concrete headline stat only (no region or boss names, so the card is spoiler-safe)
+  const pct = Math.max(0, Math.min(100, Number(s.overallCompletionPct) || 0));
+  ctx.fillStyle = '#d3ccbf';
+  ctx.font = `600 14px ${font}`;
+  ctx.fillText(txt.summary.completionTitle.toUpperCase(), 56, 178);
+  ctx.fillStyle = cream;
+  ctx.font = `800 104px ${font}`;
+  ctx.fillText(`${pct}%`, 50, 288);
+
+  const barX = 56;
+  const barY = 318;
+  const barW = 520;
+  const barH = 10;
+  ctx.fillStyle = 'rgba(239,233,223,0.14)';
+  fillRoundRect(ctx, barX, barY, barW, barH, 5);
+  ctx.fill();
+  if (pct > 0) {
+    ctx.fillStyle = accent;
+    fillRoundRect(ctx, barX, barY, Math.max(barH, (barW * pct) / 100), barH, 5);
+    ctx.fill();
+  }
 
   const stats = [
-    [txt.playtime, formatDuration(s.gameTimeSeconds)],
-    [txt.deaths, String(s.diedTimes)],
-    [t().bosses.defeated, `${b.codexDefeatedCount}/${b.totalCatalogBosses} (${b.firstTryCount} ${t().bosses.firstTry})`],
-    [txt.daysRemaining, s.remainingDays !== null ? `${s.remainingDays}/66` : '—'],
+    [txt.summary.playtime, formatDuration(s.gameTimeSeconds)],
+    [txt.bosses.defeated, `${b.codexDefeatedCount ?? b.defeatedCount} / ${b.totalCatalogBosses}`],
+    [txt.achievements.unlockedStat, `${ach.unlockedCount ?? 0} / ${ach.total || 66}`],
+    [txt.summary.deaths, String(s.diedTimes)],
   ];
   stats.forEach(([lbl, val], i) => {
-    const x = 54 + i * 245;
-    ctx.fillStyle = '#948b7e';
-    ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(lbl.toUpperCase(), x, 276, 230);
-    ctx.fillStyle = '#efe9df';
-    ctx.font = '700 25px "JetBrains Mono", monospace';
-    ctx.fillText(val, x, 312, 230);
+    const x = 56 + i * 170;
+    ctx.fillStyle = muted;
+    ctx.font = `600 12px ${font}`;
+    ctx.fillText(lbl.toUpperCase(), x, 388, 155);
+    ctx.fillStyle = cream;
+    ctx.font = `700 21px ${font}`;
+    ctx.fillText(val, x, 420, 155);
   });
 
-  // 4 mini progress bars
-  s.progressBars.slice(0, 4).forEach((bar, i) => {
-    const x = 54 + (i % 2) * 440;
-    const y = 368 + Math.floor(i / 2) * 58;
-    ctx.fillStyle = '#beb6a8';
-    ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`${bar.label}: ${bar.current}/${bar.total}`, x, y, 390);
-    ctx.fillStyle = 'rgba(239,233,223,0.1)';
-    ctx.fillRect(x, y + 10, 390, 8);
-    ctx.fillStyle = bar.current === bar.total ? '#38b889' : '#d93829';
-    ctx.fillRect(x, y + 10, Math.round(390 * (bar.total ? bar.current / bar.total : 0)), 8);
-  });
-
-  if (s.nemesis) {
-    ctx.fillStyle = '#beb6a8';
-    ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`${txt.nemesis}: ${s.nemesis.name} (${s.nemesis.deaths} ${t().bosses.deaths.toLowerCase()})`, 54, 520, 870);
-  }
-  if (s.fastestKill) {
-    ctx.fillText(`${txt.fastestKill}: ${s.fastestKill.name} (${formatMs(s.fastestKill.bestTimeMs)})`, 54, 548, 870);
-  }
-
-  // Completion Ring
-  const cx = 1045;
-  const cy = 445;
-  const r = 74;
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = 'rgba(239,233,223,0.1)';
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = '#d93829';
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * s.overallCompletionPct) / 100); ctx.stroke();
-  ctx.fillStyle = '#efe9df';
-  ctx.textAlign = 'center';
-  ctx.font = '700 36px "Cinzel", Georgia, serif';
-  ctx.fillText(`${s.overallCompletionPct}%`, cx, cy + 12);
-
+  ctx.fillStyle = cream;
+  ctx.font = `700 16px ${font}`;
+  ctx.fillText('iggykimi.github.io/pbz-save-analyzer', 56, 590);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = muted;
+  ctx.font = `500 11px ${font}`;
+  ctx.fillText('© PARAWULIN PRODUCTION LIMITED / S-GAME', 1146, 590);
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#948b7e';
-  ctx.font = '500 13px "JetBrains Mono", monospace';
-  ctx.fillText('iggykimi.github.io/pbz-save-analyzer', 54, 582);
 
   const actions = h(
     'div',
@@ -786,17 +817,17 @@ async function openShareCardModal() {
       try {
         const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        e.currentTarget.textContent = `${t().shareModal.copiedImg} ✓`;
+        e.currentTarget.textContent = `${txt.shareModal.copiedImg} ✓`;
       } catch {
         e.currentTarget.textContent = 'PNG ↓';
       }
-    } }, t().shareModal.copyImg),
+    } }, txt.shareModal.copyImg),
     h('button', { type: 'button', class: 'btn btn-crimson', onClick: () => {
       const link = document.createElement('a');
       link.download = `pbz-progress-${s.slotName}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
-    } }, t().shareModal.downloadPng),
+    } }, txt.shareModal.downloadPng),
   );
 
   clearAndAppend(els.shareBody, canvas, actions);
@@ -805,36 +836,119 @@ async function openShareCardModal() {
 
 function renderLanding() {
   const txt = t().landing;
+  els.layoutRoot.classList.add('is-landing');
   els.landing.hidden = false;
   els.panelsContainer.hidden = true;
   els.quickSearchBtn.hidden = true;
   els.sharePngBtn.hidden = true;
   els.reloadBtn.hidden = true;
+  els.sourceLabel.textContent = `· ${t().noLocalSource}`;
 
   const copyBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: async (e) => { await navigator.clipboard.writeText(txt.wherePath); e.currentTarget.textContent = `${t().copied} ✓`; } }, txt.copyPath);
+  const feature = (icon, title, desc) => h(
+    'li',
+    { class: 'landing-feature' },
+    h('span', { class: 'landing-feature-ico' }, svgIcon(icon)),
+    h('h3', {}, title),
+    h('p', {}, desc),
+  );
+  const langToggle = h(
+    'div',
+    { class: 'segmented landing-lang', role: 'group', 'aria-label': t().langGroupLabel },
+    ['en', 'es'].map((code) => h('button', {
+      type: 'button',
+      class: 'seg-btn',
+      'data-lang': code,
+      'aria-pressed': state.lang === code ? 'true' : 'false',
+      onClick: () => setLanguage(code),
+    }, code.toUpperCase())),
+  );
 
   clearAndAppend(
     els.landing,
     h(
-      'div',
+      'section',
       { class: 'landing-hero' },
-      h('div', { class: 'landing-eyebrow' }, txt.eyebrow),
-      h('h1', { class: 'landing-title' }, txt.title),
-      h('p', { class: 'landing-desc' }, txt.desc),
+      h('img', {
+        class: 'landing-hero-art',
+        src: './assets/landing-hero-1280.webp',
+        srcset: './assets/landing-hero-720.webp 720w, ./assets/landing-hero-1280.webp 1280w',
+        sizes: '(max-width: 1160px) 100vw, 1120px',
+        alt: '',
+        width: 1280,
+        height: 720,
+        fetchpriority: 'high',
+        decoding: 'async',
+      }),
       h(
         'div',
-        { class: 'dropzone-row' },
-        h('div', {}, h('strong', {}, txt.dropPrompt), h('div', { class: 'entity-sub', style: 'margin-top:4px' }, txt.spoilerNote)),
-        h('div', { style: 'display:flex;flex-wrap:wrap;gap:10px' }, h('button', { type: 'button', class: 'btn btn-crimson', onClick: () => els.fileUpload.click() }, txt.pickBtn), h('button', { type: 'button', class: 'btn btn-ghost', onClick: loadDemoSave }, txt.demoBtn)),
-      ),
-      h(
-        'div',
-        { class: 'landing-actions' },
-        h('a', { href: 'https://github.com/iggykimi/pbz-save-analyzer', target: '_blank', rel: 'noopener noreferrer', class: 'btn btn-ghost' }, svgIcon('ico-star'), t().starRepo),
-        h('a', { href: 'https://ko-fi.com/iggykimi', target: '_blank', rel: 'noopener noreferrer', class: 'btn btn-kofi' }, svgIcon('ico-kofi'), t().kofiSupport),
+        { class: 'landing-hero-inner' },
+        h('h1', { class: 'landing-title' }, txt.title),
+        h('p', { class: 'landing-desc' }, txt.desc),
+        h(
+          'div',
+          { class: 'landing-cta-row' },
+          h('button', { type: 'button', class: 'btn btn-crimson btn-lg', id: 'landing-pick-btn', onClick: () => els.fileUpload.click() }, svgIcon('ico-upload'), txt.pickBtn),
+          h('button', { type: 'button', class: 'btn btn-ghost btn-lg', id: 'landing-demo-btn', onClick: loadDemoSave }, txt.demoBtn),
+        ),
+        h('p', { class: 'landing-privacy' }, txt.privacy),
       ),
     ),
-    h('div', { class: 'path-helper' }, h('strong', {}, txt.whereTitle), h('div', { class: 'path-code-row' }, h('code', {}, txt.wherePath), copyBtn)),
+    h(
+      'section',
+      { class: 'landing-shot' },
+      h(
+        'figure',
+        { class: 'shot-frame' },
+        h('img', {
+          src: './assets/dashboard-shot-1200.webp',
+          srcset: './assets/dashboard-shot-800.webp 800w, ./assets/dashboard-shot-1200.webp 1200w, ./assets/dashboard-shot-1600.webp 1600w',
+          sizes: '(max-width: 760px) 94vw, (max-width: 1160px) calc(100vw - 96px), 1056px',
+          alt: txt.shotAlt,
+          width: 1280,
+          height: 800,
+          fetchpriority: 'high',
+          decoding: 'async',
+        }),
+        h('figcaption', {}, txt.shotCaption),
+      ),
+    ),
+    h(
+      'section',
+      { class: 'landing-features' },
+      h('h2', { class: 'landing-features-title' }, txt.featuresTitle),
+      h(
+        'ul',
+        { class: 'landing-feature-grid' },
+        feature('ico-bosses', txt.f1Title, txt.f1Desc),
+        feature('ico-arsenal', txt.f2Title, txt.f2Desc),
+        feature('ico-achievements', txt.f3Title, txt.f3Desc),
+      ),
+    ),
+    h(
+      'section',
+      { class: 'landing-save-path' },
+      h(
+        'div',
+        { class: 'path-helper' },
+        h('strong', {}, txt.whereTitle),
+        h('div', { class: 'path-code-row' }, h('code', {}, txt.wherePath), copyBtn),
+      ),
+      h('p', { class: 'landing-save-note' }, txt.spoilerNote),
+    ),
+    h(
+      'footer',
+      { class: 'landing-footer' },
+      h('p', { class: 'landing-credit' }, txt.credit),
+      h(
+        'div',
+        { class: 'landing-footer-links' },
+        langToggle,
+        h('a', { href: 'https://github.com/iggykimi/pbz-save-analyzer', target: '_blank', rel: 'noopener noreferrer' }, txt.linkGitHub),
+        h('a', { href: 'https://ko-fi.com/iggykimi', target: '_blank', rel: 'noopener noreferrer' }, txt.linkKofi),
+        h('a', { href: './NOTICE.txt', target: '_blank', rel: 'noopener' }, txt.linkNotice),
+      ),
+    ),
   );
 }
 
@@ -932,6 +1046,7 @@ function renderSummary() {
   const hero = h(
     'section',
     { class: 'hero-banner' },
+    bannerImg('overview', '68% 36%'),
     h(
       'div',
       {},
@@ -1229,7 +1344,8 @@ function renderBosses() {
   const banner = h(
     'section',
     { class: 'section-banner bosses-bg' },
-    h('div', {}, h('h1', {}, txt.title), h('p', {}, txt.bannerDesc)),
+    bannerImg('bosses', '68% 42%'),
+    h('div', {}, h('h1', {}, txt.bannerTitle || txt.title), h('p', {}, txt.bannerDesc)),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${bosses.codexDefeatedCount ?? bosses.defeatedCount} / ${bosses.totalCatalogBosses}`), h('span', { class: 'section-banner-lbl' }, txt.defeated)),
   );
 
@@ -1503,6 +1619,7 @@ function renderArsenal() {
   const banner = h(
     'section',
     { class: 'section-banner arsenal-bg' },
+    bannerImg('arsenal', '62% 45%'),
     h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${catData.ownedCount} / ${catData.totalCount}`), h('span', { class: 'section-banner-lbl' }, catData.label)),
   );
@@ -1630,6 +1747,7 @@ function renderQuests() {
   const banner = h(
     'section',
     { class: 'section-banner quests-bg' },
+    bannerImg('quests', '64% 38%'),
     h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${quests.succeededCount} / ${quests.total}`), h('span', { class: 'section-banner-lbl' }, txt.okBadge)),
   );
@@ -1801,6 +1919,7 @@ function renderCodex() {
   const banner = h(
     'section',
     { class: 'section-banner codex-bg' },
+    bannerImg('codex', '60% 45%'),
     h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${ownedSourceCount} / ${sourceRows.length}`), h('span', { class: 'section-banner-lbl' }, txt[f.codexKind] || txt.enemies)),
   );
@@ -1993,6 +2112,7 @@ function renderInventory() {
   const banner = h(
     'section',
     { class: 'section-banner inventory-bg' },
+    bannerImg('inventory', '70% 45%'),
     h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, String(inventory.activeCount)), h('span', { class: 'section-banner-lbl' }, txt.current)),
   );
@@ -2065,6 +2185,7 @@ function renderAchievements() {
   const banner = h(
     'section',
     { class: 'section-banner achievements-bg' },
+    bannerImg('achievements', '64% 34%'),
     h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
     h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${achievements.unlockedCount} / ${totalCount}`), h('span', { class: 'section-banner-lbl num' }, `${unlockedPct}%`)),
   );
@@ -2307,6 +2428,7 @@ function renderAll() {
   updateStaticChrome();
   if (!state.analysis) { renderLanding(); return; }
 
+  els.layoutRoot.classList.remove('is-landing');
   els.landing.hidden = true;
   els.panelsContainer.hidden = false;
   els.slotSelectorWrap.hidden = false;
@@ -2476,13 +2598,18 @@ for (const btn of els.spoilerBtns) {
   btn.addEventListener('click', () => { state.spoilerMode = btn.dataset.spoiler; localStorage.setItem(STORAGE_SPOILER, state.spoilerMode); renderAll(); });
 }
 
+async function setLanguage(lang) {
+  if (!['en', 'es'].includes(lang) || lang === state.lang) return;
+  state.lang = lang;
+  localStorage.setItem(STORAGE_LANG, state.lang);
+  updateStaticChrome();
+  if (state.parsedBrowserSave) await reanalyzeBrowserSave(state.currentSlot);
+  else if (state.analysis && state.mode === 'local') await fetchLocalAnalysis({ file: state.currentFile, slot: state.currentSlot });
+  else renderLanding();
+}
+
 for (const btn of els.langBtns) {
-  btn.addEventListener('click', async () => {
-    state.lang = btn.dataset.lang; localStorage.setItem(STORAGE_LANG, state.lang); updateStaticChrome();
-    if (state.parsedBrowserSave) await reanalyzeBrowserSave(state.currentSlot);
-    else if (state.analysis && state.mode === 'local') await fetchLocalAnalysis({ file: state.currentFile, slot: state.currentSlot });
-    else renderLanding();
-  });
+  btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
 }
 
 els.fileSelect.addEventListener('change', async (e) => {
@@ -2556,6 +2683,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   } catch { /* GitHub Pages mode */ }
 
   state.mode = 'browser';
-  els.sourceLabel.textContent = `· ${t().noLocalSource}`;
   renderLanding();
 })();

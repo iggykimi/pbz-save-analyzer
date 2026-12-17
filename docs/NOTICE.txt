@@ -1,0 +1,55 @@
+NOTICE — Third-party artwork and fonts
+======================================
+
+Phantom Blade Zero and all related artwork, screenshots, names, characters and
+other game material are the property of their respective owners, including
+PARAWULIN PRODUCTION LIMITED / S-GAME.
+
+© PARAWULIN PRODUCTION LIMITED / S-GAME. All rights reserved.
+
+This project is an unofficial, fan-made tool. It is not affiliated with,
+sponsored, endorsed by or approved by S-GAME.
+
+Official artwork
+----------------
+The following files in docs/assets/ use official Phantom Blade Zero artwork
+and screenshots published on the official Media Hub at https://pbz.s-game.com/:
+
+- landing-hero-720.webp, landing-hero-1280.webp
+- banner-overview-720.webp, banner-overview-1280.webp
+- banner-bosses-720.webp, banner-bosses-1280.webp
+- banner-arsenal-720.webp, banner-arsenal-1280.webp
+- banner-quests-720.webp, banner-quests-1280.webp
+- banner-codex-720.webp, banner-codex-1280.webp
+- banner-inventory-720.webp, banner-inventory-1280.webp
+- banner-achievements-720.webp, banner-achievements-1280.webp
+- share-bg.webp (background of the progress card generated in the browser)
+- og-cover.jpg (link preview image)
+
+They were only resized and re-encoded for web use. The progress card and link
+preview place their own gradients and text over the artwork. No assets were
+extracted from game files, and no logos or official artwork were cropped,
+recoloured or otherwise altered.
+
+The icons and favicons in docs/assets/ (favicon.svg, favicon-32.png,
+apple-touch-icon.png, icon-192.png, icon-512.png) and the dashboard screenshot
+(dashboard-shot-800.webp, dashboard-shot-1200.webp, dashboard-shot-1600.webp,
+rendered from the built-in demo save) are original to this project.
+
+All artwork remains the property of its owners. The MIT License that covers the
+source code of this project does not grant any rights to Phantom Blade Zero
+artwork or trademarks. If S-GAME requests changes or removal of any artwork,
+we will comply.
+
+Font
+----
+Plus Jakarta Sans (docs/assets/fonts/plus-jakarta-sans-latin.woff2)
+Copyright 2020 The Plus Jakarta Sans Project Authors
+(https://github.com/tokotype/PlusJakartaSans)
+Licensed under the SIL Open Font License, Version 1.1. The full license text
+is in docs/assets/fonts/OFL.txt.
+
+Open-source components
+----------------------
+See THIRD_PARTY_NOTICES.md for the MIT-licensed components and community
+research used by this project.

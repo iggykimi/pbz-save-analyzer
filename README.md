@@ -1,4 +1,4 @@
-![Phantom Blade Zero Save Analyzer](docs/assets/hero-wuxia.png)
+![Phantom Blade Zero Save Analyzer](docs/assets/og-cover.jpg)
 
 # Phantom Blade Zero Save Analyzer
 
@@ -25,7 +25,7 @@ A **100% read-only, spoiler-safe** save file analyzer and 100% completion tracke
   - **Show All:** Reveals the full 100% catalog (`?spoilers=all` or sidebar switch).
 - **Ordered by Campaign Progression & Cleanup Checklist:** Regions, bosses, and codex collectibles follow actual story order (1 → 13), with per-region **Activated Bells** counts, a **3-column Bestiary Compendium**, and an interactive **Visited Regions Cleanup Checklist** (click any item to open its Detail Drawer).
 - **Boss Mastery & Armory Upgrades:** Tracks **1st Try** flawless victories, average deaths per boss, *Most Deaths / Longest Fights* chart breakdown, Equipped Now Armory spotlight, upgrade pips, and medicine capacity pips.
-- **Kungfupunk Wuxia Design & Cohesive Artwork:** Dark lacquer & sumi-e ink-wash palette with custom section banners across every tab (Overview, Bosses, Arsenal, Quests, Codex, Inventory, Achievements) and compact NexusMods-ready downloads.
+- **Official Artwork & Fast Loading:** Dark lacquer palette with official *Phantom Blade Zero* screenshots from the S-GAME Media Hub in the landing hero and every tab (served as responsive, lazy-loaded WebP), self-hosted Plus Jakarta Sans font, and a lightweight installable PWA that works offline.
 - **Hierarchical Codex (Books & Flowers):** Inspect collected Flower Petals and multi-page Document Chapters inside parent cards and detail drawers.
 - **66 Official Steam Achievements Tracker:** Full bilingual mapping of `ACH_001`–`ACH_066` (hidden spoiler protection, progress bars with resolved human-readable accessory & flower names, and automatic warnings when an achievement is blocked by a failed quest in the current slot).
 - **Visual Share Card Preview & PNG Export:** Preview and download a spoiler-free `1200×630` wuxia summary card directly from your browser.
@@ -73,5 +73,7 @@ A **100% read-only, spoiler-safe** save file analyzer and 100% completion tracke
 
 ## Credits & License
 
-- Released under the [MIT License](LICENSE).
+- Source code released under the [MIT License](LICENSE).
+- Official artwork: © PARAWULIN PRODUCTION LIMITED / S-GAME, taken from the official Phantom Blade Zero Media Hub and resized for the web. Unofficial fan-made tool, not affiliated with or endorsed by S-GAME. See [NOTICE](NOTICE).
+- Font: [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) under the SIL Open Font License 1.1.
 - Built using MIT-licensed PBZS format specifications, catalogs, and Oodle WASM extractor from [`gundamff/SaveSmith`](https://github.com/gundamff/SaveSmith), quest references from [`B1lli/pbz-save-rescue`](https://github.com/B1lli/pbz-save-rescue), and achievement API ID mappings from [`HiAriesZhou/pbz-companion`](https://github.com/HiAriesZhou/pbz-companion). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
