@@ -5,9 +5,9 @@
 [![Open web tool](https://img.shields.io/badge/Open_web_tool-GitHub_Pages-e03e3e?style=for-the-badge)](https://iggykimi.github.io/pbz-save-analyzer/)
 [![Release](https://img.shields.io/github/v/release/iggykimi/pbz-save-analyzer?style=for-the-badge&color=2ec486)](https://github.com/iggykimi/pbz-save-analyzer/releases)
 
-Web tool that reads Phantom Blade Zero save files (`PBZSaveGame.sav`, PBZS v3) in the browser. Read-only: nothing is uploaded and the save is never modified.
+Free Phantom Blade Zero save analyzer and Steam achievement tracker for PC. Open `PBZSaveGame.sav` in your browser to find missing bosses, recoverable quests and collectibles. Your save stays on your device and is never modified.
 
-[English](https://iggykimi.github.io/pbz-save-analyzer/?lang=en) · [Español](https://iggykimi.github.io/pbz-save-analyzer/?lang=es) · [Releases](https://github.com/iggykimi/pbz-save-analyzer/releases) · [Support on Ko-fi](https://ko-fi.com/iggykimi)
+[English](https://iggykimi.github.io/pbz-save-analyzer/?lang=en) · [Español](https://iggykimi.github.io/pbz-save-analyzer/es.html) · [Releases](https://github.com/iggykimi/pbz-save-analyzer/releases) · [Support on Ko-fi](https://ko-fi.com/iggykimi)
 
 ## What it shows
 
@@ -49,6 +49,10 @@ In Steam, right-click the game and choose **Properties → Installed Files → B
    ```
 
 The progress estimate averages eight categories equally. It includes quests recorded in the save, so discovering a new quest can lower the estimate even as you advance through the story.
+
+## Updating the website
+
+Edit `build/page.html` and `docs/lib/i18n.js`, then run `npm run build` to refresh both language pages and the [sitemap](https://iggykimi.github.io/pbz-save-analyzer/sitemap.xml).
 
 ## Technical notes
 

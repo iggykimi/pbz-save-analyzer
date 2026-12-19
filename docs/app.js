@@ -14,7 +14,7 @@ const initialSpoiler = ['strict', 'visited', 'all'].includes(urlSpoiler)
       ? localStorage.getItem(STORAGE_SPOILER)
       : 'strict');
 
-const urlLang = urlParams.get('lang');
+const urlLang = urlParams.get('lang') || (document.documentElement.lang === 'es' ? 'es' : null);
 const savedLang = localStorage.getItem(STORAGE_LANG);
 const initialLang = ['es', 'en'].includes(urlLang)
   ? urlLang
@@ -264,9 +264,20 @@ function isRegionVisible(region) {
 function updateStaticChrome() {
   const txt = t();
   document.documentElement.lang = state.lang;
-  document.title = txt.appTitle + ' · ' + txt.appSubtitle;
-  document.querySelector('meta[name="description"]').content = txt.landing.desc + ' ' + txt.landing.privacy;
-  document.querySelector('link[rel="canonical"]').href = document.querySelector(`link[hreflang="${state.lang}"]`).href;
+  document.title = txt.landing.pageTitle;
+  document.querySelector('meta[name="description"]').content = txt.landing.description;
+  const canonical = document.querySelector(`link[hreflang="${state.lang}"]`).href;
+  document.querySelector('link[rel="canonical"]').href = canonical;
+  const schema = document.querySelector('script[type="application/ld+json"]');
+  const app = JSON.parse(schema.textContent);
+  if (app.inLanguage !== state.lang) {
+    Object.assign(app, { inLanguage: state.lang, name: document.title, description: txt.landing.description, url: canonical });
+    schema.textContent = JSON.stringify(app);
+    document.querySelector('meta[property="og:url"]').content = canonical;
+    document.querySelector('meta[property="og:locale"]').content = state.lang === 'es' ? 'es_ES' : 'en_US';
+    for (const tag of document.querySelectorAll('meta[property="og:title"], meta[name="twitter:title"]')) tag.content = document.title;
+    for (const tag of document.querySelectorAll('meta[property="og:description"], meta[name="twitter:description"]')) tag.content = app.description;
+  }
   document.getElementById('ui-subtitle').textContent = txt.appSubtitle;
   document.getElementById('privacy-text').textContent = txt.landing.privacy;
   document.getElementById('settings-btn').setAttribute('aria-label', txt.settings);
@@ -310,7 +321,7 @@ function updateStaticChrome() {
     btn.setAttribute('aria-pressed', state.spoilerMode === btn.dataset.spoiler ? 'true' : 'false');
   }
   for (const btn of document.querySelectorAll('[data-lang]')) {
-    btn.setAttribute('aria-pressed', state.lang === btn.dataset.lang ? 'true' : 'false');
+    btn.setAttribute(btn.matches('a') ? 'aria-current' : 'aria-pressed', String(state.lang === btn.dataset.lang));
   }
   for (const el of document.querySelectorAll('[data-i18n]')) {
     const [, key] = el.dataset.i18n.split('.');
@@ -899,62 +910,18 @@ function renderLanding() {
   els.sharePngBtn.hidden = true;
   els.reloadBtn.hidden = true;
 
-  const folder = 'ProjectPBZ\\Saved\\SaveGames\\Steam\\';
-  const preview = (section, title, description) => h('button', {
-    class: 'preview', type: 'button', onClick: () => loadDemoSave(section),
-  },
-    h('img', { src: './assets/preview-' + section + '-540.webp', alt: '', loading: 'lazy', width: 540, height: 310 }),
-    h('strong', {}, svgIcon('ico-' + section), title, h('span', { 'aria-hidden': 'true' }, '›')),
-    h('span', {}, description),
-  );
-
-  clearAndAppend(
-    els.landing,
-    h('section', { class: 'landing-hero' },
-      h('img', {
-        class: 'banner-art', src: './assets/preview-mist-1600.webp',
-        srcset: './assets/preview-mist-720.webp 720w, ./assets/preview-mist-1600.webp 1600w',
-        sizes: '100vw', alt: '', fetchpriority: 'high',
-      }),
-      h('div', { class: 'landing-inner' },
-        h('h1', {}, h('img', { src: './assets/logo-en.svg', alt: 'Phantom Blade Zero', width: 346, height: 30 }), txt.title),
-        h('p', { class: 'landing-desc' }, txt.desc),
-        h('div', { class: 'landing-actions' },
-          h('button', { type: 'button', class: 'btn btn-crimson btn-lg', id: 'landing-pick-btn', onClick: () => els.fileUpload.click() }, svgIcon('ico-upload'), txt.pickBtn),
-          h('button', { type: 'button', class: 'btn btn-ghost btn-lg', id: 'landing-demo-btn', onClick: () => loadDemoSave('summary') }, txt.demoBtn),
-        ),
-        h('p', { class: 'drop-tip' }, txt.drop),
-      ),
-    ),
-    h('section', { class: 'save-guide' },
-      h('div', {}, h('h2', {}, txt.whereTitle), h('p', {}, txt.directions)),
-      h('div', { class: 'path-code-row' },
-        h('code', {}, folder),
-        h('button', { type: 'button', class: 'btn btn-ghost', onClick: e => copyText(e.currentTarget, folder) }, svgIcon('ico-copy'), txt.copyPath),
-      ),
-    ),
-    h('section', { class: 'examples' },
-      h('h2', {}, txt.featuresTitle),
-      h('div', { class: 'previews' },
-        preview('bosses', txt.f1Title, txt.f1Desc),
-        preview('quests', txt.f2Title, txt.f2Desc),
-        preview('achievements', txt.f3Title, txt.f3Desc),
-      ),
-    ),
-    h(
-      'footer',
-      { class: 'landing-footer' },
-      h('p', { class: 'landing-credit' }, txt.credit),
-      h(
-        'div',
-        { class: 'landing-footer-links' },
-        h('a', { href: 'https://github.com/iggykimi/pbz-save-analyzer', target: '_blank', rel: 'noopener noreferrer' }, txt.linkGitHub),
-        h('a', { href: 'https://ko-fi.com/iggykimi', target: '_blank', rel: 'noopener noreferrer' }, txt.linkKofi),
-        h('a', { href: './NOTICE.txt', target: '_blank', rel: 'noopener' }, txt.linkNotice),
-      ),
-    ),
-  );
+  for (const element of els.landing.querySelectorAll('[data-copy]')) {
+    element.textContent = txt[element.dataset.copy];
+  }
 }
+
+document.getElementById('landing-pick-btn').addEventListener('click', () => els.fileUpload.click());
+for (const button of els.landing.querySelectorAll('[data-demo]')) {
+  button.addEventListener('click', () => loadDemoSave(button.dataset.demo));
+}
+els.landing.querySelector('.path-code-row button').addEventListener('click', e => {
+  copyText(e.currentTarget.querySelector('[data-copy]'), els.landing.querySelector('code').textContent);
+});
 
 function buildCompletionRing(percent, label) {
   const radius = 44;
@@ -2584,7 +2551,8 @@ async function setLanguage(lang) {
   showError('');
   localStorage.setItem(STORAGE_LANG, state.lang);
   const url = new URL(location.href);
-  url.searchParams.set('lang', lang);
+  url.pathname = new URL(lang === 'es' ? './es.html' : './', url).pathname;
+  url.searchParams.delete('lang');
   history.replaceState(null, '', url);
   updateStaticChrome();
   if (state.parsedBrowserSave) await reanalyzeBrowserSave(state.currentSlot);
@@ -2593,7 +2561,11 @@ async function setLanguage(lang) {
 }
 
 for (const btn of els.langBtns) {
-  btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+  btn.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    setLanguage(btn.dataset.lang);
+  });
 }
 
 els.fileSelect.addEventListener('change', async (e) => {

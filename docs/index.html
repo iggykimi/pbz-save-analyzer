@@ -4,25 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Phantom Blade Zero Save Analyzer (read-only)</title>
-  <meta name="description" content="Open PBZSaveGame.sav in your browser to see bosses, gear, missable quests and all 66 Steam achievements. Read-only; nothing is uploaded.">
+  <title>Phantom Blade Zero Save Analyzer &amp; Achievement Tracker</title>
+  <meta name="description" content="Check your Phantom Blade Zero save for missing bosses, missable quests and all 66 Steam achievements. Free browser tool. No uploads or save edits.">
   <meta name="theme-color" content="#0b0a0a">
-  <link rel="alternate" hreflang="en" href="https://iggykimi.github.io/pbz-save-analyzer/?lang=en">
-  <link rel="alternate" hreflang="es" href="https://iggykimi.github.io/pbz-save-analyzer/?lang=es">
+  <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://iggykimi.github.io/pbz-save-analyzer/">
+  <link rel="alternate" hreflang="en" href="https://iggykimi.github.io/pbz-save-analyzer/">
+  <link rel="alternate" hreflang="es" href="https://iggykimi.github.io/pbz-save-analyzer/es.html">
+  <link rel="alternate" hreflang="x-default" href="https://iggykimi.github.io/pbz-save-analyzer/">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="Phantom Blade Zero Save Analyzer">
-  <meta property="og:title" content="Phantom Blade Zero Save Analyzer">
-  <meta property="og:description" content="Open PBZSaveGame.sav in your browser to see bosses, gear, missable quests and all 66 Steam achievements. Read-only; nothing is uploaded.">
+  <meta property="og:title" content="Phantom Blade Zero Save Analyzer &amp; Achievement Tracker">
+  <meta property="og:description" content="Check your Phantom Blade Zero save for missing bosses, missable quests and all 66 Steam achievements. Free browser tool. No uploads or save edits.">
   <meta property="og:url" content="https://iggykimi.github.io/pbz-save-analyzer/">
   <meta property="og:image" content="https://iggykimi.github.io/pbz-save-analyzer/assets/og-cover.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Phantom Blade Zero Save Analyzer: bosses, loadout, quests and 66 Steam achievements.">
+  <meta property="og:image:alt" content="Phantom Blade Zero Save Analyzer">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Phantom Blade Zero Save Analyzer">
-  <meta name="twitter:description" content="Open PBZSaveGame.sav in your browser to see bosses, gear, missable quests and all 66 Steam achievements. Read-only; nothing is uploaded.">
+  <meta name="twitter:title" content="Phantom Blade Zero Save Analyzer &amp; Achievement Tracker">
+  <meta name="twitter:description" content="Check your Phantom Blade Zero save for missing bosses, missable quests and all 66 Steam achievements. Free browser tool. No uploads or save edits.">
   <meta name="twitter:image" content="https://iggykimi.github.io/pbz-save-analyzer/assets/og-cover.jpg">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Phantom Blade Zero Save Analyzer & Achievement Tracker","url":"https://iggykimi.github.io/pbz-save-analyzer/","description":"Check your Phantom Blade Zero save for missing bosses, missable quests and all 66 Steam achievements. Free browser tool. No uploads or save edits.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":"en","image":"https://iggykimi.github.io/pbz-save-analyzer/assets/og-cover.jpg","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}</script>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -132,7 +136,7 @@
   </svg>
 
   <header class="command-bar">
-    <span class="privacy"><span class="dot-jade"></span><span id="privacy-text"></span></span>
+    <span class="privacy"><span class="dot-jade"></span><span id="privacy-text">Your save stays on this device. Nothing is uploaded or changed.</span></span>
     <div class="cmd-brand">
       <img src="./assets/favicon.svg" alt="" class="brand-emblem" width="32" height="32">
       <div class="cmd-title-wrap">
@@ -178,8 +182,8 @@
       </button>
 
       <div class="segmented home-lang" role="group" aria-labelledby="ui-lang-label">
-        <button type="button" class="seg-btn" data-lang="en" lang="en">English</button>
-        <button type="button" class="seg-btn" data-lang="es" lang="es">Español</button>
+        <a class="seg-btn" data-lang="en" lang="en" hreflang="en" href="./">English</a>
+        <a class="seg-btn" data-lang="es" lang="es" hreflang="es" href="./es.html">Español</a>
       </div>
       <button type="button" id="settings-btn" class="btn btn-icon" aria-label="Settings">
         <svg class="ico"><use href="#ico-gear"/></svg>
@@ -187,7 +191,7 @@
     </div>
   </header>
 
-  <div class="layout-root">
+  <div class="layout-root is-landing">
     <aside class="rail">
       <nav class="rail-nav" aria-label="Primary navigation">
         <div class="tablist" role="tablist" aria-label="Analysis sections">
@@ -268,7 +272,56 @@
     <select id="jump-section" class="cmd-select"></select>
     <main class="workspace">
       <div id="error-banner" class="error-banner" role="alert" hidden></div>
-      <section id="landing-screen" class="landing-screen" hidden></section>
+      <section id="landing-screen" class="landing-screen">
+        <section class="landing-hero">
+          <img class="banner-art" src="./assets/preview-mist-1600.webp" srcset="./assets/preview-mist-720.webp 720w, ./assets/preview-mist-1600.webp 1600w" sizes="100vw" alt="" fetchpriority="high">
+          <div class="landing-inner">
+            <h1><img src="./assets/logo-en.svg" alt="" width="346" height="30"><span class="sr-only">Phantom Blade Zero </span><span data-copy="title">Save Analyzer</span></h1>
+            <p class="landing-desc" data-copy="desc">See which bosses you’ve beaten, find saves where missed quests are still open and track all 66 Steam achievements.</p>
+            <div class="landing-actions">
+              <button type="button" class="btn btn-crimson btn-lg" id="landing-pick-btn"><svg class="ico"><use href="#ico-upload"/></svg><span data-copy="pickBtn">Open save file</span></button>
+              <button type="button" class="btn btn-ghost btn-lg" id="landing-demo-btn" data-demo="summary" data-copy="demoBtn">Try the demo</button>
+            </div>
+            <p class="drop-tip" data-copy="drop">You can also drop PBZSaveGame.sav here.</p>
+            <noscript>Enable JavaScript to analyze your save or try the demo.</noscript>
+          </div>
+        </section>
+        <section class="save-guide" id="save-location">
+          <div><h2 data-copy="whereTitle">Phantom Blade Zero save file location on Steam</h2><p data-copy="directions">In Steam, open the game’s Properties and choose Installed Files → Browse. Follow this path and look for PBZSaveGame.sav inside your Steam ID folder.</p></div>
+          <div class="path-code-row">
+            <code>ProjectPBZ\Saved\SaveGames\Steam\</code>
+            <button type="button" class="btn btn-ghost"><svg class="ico"><use href="#ico-copy"/></svg><span data-copy="copyPath">Copy folder path</span></button>
+          </div>
+        </section>
+        <section class="examples">
+          <h2 data-copy="featuresTitle">Explore a sample save</h2>
+          <div class="previews">
+            <button class="preview" type="button" data-demo="bosses">
+              <img src="./assets/preview-bosses-540.webp" alt="" loading="lazy" width="540" height="310">
+              <strong><svg class="ico"><use href="#ico-bosses"/></svg><span data-copy="f1Title">Boss fights</span><span aria-hidden="true">›</span></strong>
+              <span data-copy="f1Desc">Compare attempts, wins and personal bests.</span>
+            </button>
+            <button class="preview" type="button" data-demo="quests">
+              <img src="./assets/preview-quests-540.webp" alt="" loading="lazy" width="540" height="310">
+              <strong><svg class="ico"><use href="#ico-quests"/></svg><span data-copy="f2Title">Missable quests</span><span aria-hidden="true">›</span></strong>
+              <span data-copy="f2Desc">Find an earlier save where you can still finish a quest.</span>
+            </button>
+            <button class="preview" type="button" data-demo="achievements">
+              <img src="./assets/preview-achievements-540.webp" alt="" loading="lazy" width="540" height="310">
+              <strong><svg class="ico"><use href="#ico-achievements"/></svg><span data-copy="f3Title">Steam achievements</span><span aria-hidden="true">›</span></strong>
+              <span data-copy="f3Desc">Check outstanding requirements and blocked achievements.</span>
+            </button>
+          </div>
+        </section>
+        <footer class="landing-footer">
+          <p class="landing-credit" data-copy="credit">Artwork © PARAWULIN PRODUCTION LIMITED / S-GAME. Unofficial fan-made tool, not affiliated with or endorsed by S-GAME.</p>
+          <div class="landing-footer-links">
+            <a href="https://github.com/iggykimi/pbz-save-analyzer" target="_blank" rel="noopener noreferrer" data-copy="linkGitHub">Source on GitHub</a>
+            <a href="https://ko-fi.com/iggykimi" target="_blank" rel="noopener noreferrer" data-copy="linkKofi">Support on Ko-fi</a>
+            <a href="./NOTICE.txt" target="_blank" rel="noopener" data-copy="linkNotice">Legal notices</a>
+          </div>
+        </footer>
+      </section>
 
       <div id="panels-container" hidden>
         <div role="tabpanel" id="panel-summary" aria-labelledby="tab-summary" tabindex="0">

@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "build": "node build/pages.mjs",
     "start": "node server.mjs"
   },
   "keywords": [
