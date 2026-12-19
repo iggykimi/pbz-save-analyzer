@@ -11,7 +11,7 @@ Web tool that reads Phantom Blade Zero save files (`PBZSaveGame.sav`, PBZS v3) i
 
 ## What it shows
 
-- Bosses in campaign order: attempts, deaths, best time and first-try kills.
+- Bosses in campaign order: attempts, wins, failed attempts and best recorded win times. Failed attempts include any attempts without a win. The save does not tell us which ended in death.
 - Equipped main weapons (with the active blade), Shaqi weapons, accessories and medicines, each with its stats.
 - Missable quests, with the save slot or backup where each was still active.
 - Codex entries (enemies, books, Memory Flowers) by region, with spoiler modes.
@@ -47,6 +47,8 @@ In Steam, right-click the game and choose **Properties → Installed Files → B
      "saveDir": "D:\\Path\\To\\ProjectPBZ\\Saved\\SaveGames"
    }
    ```
+
+The progress estimate averages eight categories equally. It includes quests recorded in the save, so discovering a new quest can lower the estimate even as you advance through the story.
 
 ## Technical notes
 

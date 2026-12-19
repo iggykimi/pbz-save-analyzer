@@ -8,7 +8,7 @@ const DIFFICULTY_MODE_MAP = {
 };
 
 const QUEST_TYPE_LABELS = {
-  es: { Main: 'Principal', Branch: 'Historia Secundaria', Simple: 'Secundaria', Collect: 'Colección', Tutorial: 'Tutorial', Other: 'Otra' },
+  es: { Main: 'Principal', Branch: 'Historia secundaria', Simple: 'Secundaria', Collect: 'Colección', Tutorial: 'Tutorial', Other: 'Otra' },
   en: { Main: 'Main Story', Branch: 'Side Tale', Simple: 'Side Quest', Collect: 'Collection', Tutorial: 'Tutorial', Other: 'Other' },
 };
 
@@ -423,7 +423,7 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
         const attemptCount = typeof val.AttemptCount === 'number' ? val.AttemptCount : 0;
         const killCount = typeof val.KillCount === 'number' ? val.KillCount : 0;
         const deathCount = Math.max(0, attemptCount - killCount);
-        const bestTimeMs = typeof val.BestTimeMs === 'number' && val.BestTimeMs >= 0 ? val.BestTimeMs : null;
+        const bestTimeMs = killCount > 0 && Number.isFinite(val.BestTimeMs) && val.BestTimeMs > 0 ? val.BestTimeMs : null;
         return {
           difficultyKey: diffKey,
           difficultyLabel: diff.label,
@@ -440,8 +440,9 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
     const bossKills = recordEntries.reduce((sum, r) => sum + r.killCount, 0);
     const bossDeaths = recordEntries.reduce((sum, r) => sum + r.deathCount, 0);
     const defeated = recordEntries.some((r) => r.defeated);
-    const attempted = recordEntries.length > 0;
-    const firstTry = defeated && bossDeaths === 0;
+    const totalAttempts = recordEntries.reduce((sum, r) => sum + r.attemptCount, 0);
+    const attempted = totalAttempts > 0 || defeated;
+    const firstTry = defeated && totalAttempts === bossKills && bossDeaths === 0;
     const bestTimes = recordEntries.map((r) => r.bestTimeMs).filter((t) => t !== null);
     const bestTimeMs = bestTimes.length > 0 ? Math.min(...bestTimes) : null;
 
@@ -474,6 +475,7 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
       defeated,
       attempted,
       firstTry,
+      totalAttempts,
       totalKills: bossKills,
       totalDeaths: bossDeaths,
       bestTimeMs,
@@ -504,6 +506,7 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
     .slice(0, 6)
     .map(mapHighlight);
 
+  const deathsBeforeWins = rows.reduce((sum, b) => sum + (b.defeated ? b.totalDeaths : 0), 0);
   const codexDefeatedCount = rows.filter((r) => r.isCodexBoss && r.defeated).length;
 
   return {
@@ -515,7 +518,7 @@ function analyzeBosses(doc, globalEnemies, visitedRegions, idx, lang) {
     firstTryCount,
     totalKills,
     totalBossDeaths,
-    avgDeathsPerDefeated: defeatedCount > 0 ? Number((totalBossDeaths / defeatedCount).toFixed(1)) : 0,
+    avgDeathsPerDefeated: defeatedCount > 0 ? Number((deathsBeforeWins / defeatedCount).toFixed(1)) : null,
     totalBestTimeMs,
     topHardestBosses,
     topLongestBosses,
@@ -531,7 +534,7 @@ function analyzeEquipment(doc, catalogs, idx, lang) {
   const equippedAccessories = new Set((Array.isArray(inv.AccessoryIDs) ? inv.AccessoryIDs : []).filter((x) => x && x !== 'None'));
 
   const specs = [
-    { category: 'main-weapon', label: lang === 'es' ? 'Armas Principales' : 'Main Weapons', field: 'MainWeaponInfos', levelField: 'WeaponLevel', defaultLevel: 1, eqSet: equippedMain },
+    { category: 'main-weapon', label: lang === 'es' ? 'Armas principales' : 'Main Weapons', field: 'MainWeaponInfos', levelField: 'WeaponLevel', defaultLevel: 1, eqSet: equippedMain },
     { category: 'phantom-weapon', label: 'Phantom Edges', field: 'ShaChiWeaponInfo', levelField: 'ShaChiWeaponLevel', defaultLevel: 1, eqSet: equippedPhantom },
     { category: 'accessory', label: lang === 'es' ? 'Accesorios' : 'Accessories', field: 'AccessoryInfos', levelField: 'CurrentLevel', defaultLevel: 0, eqSet: equippedAccessories },
   ];
@@ -880,7 +883,8 @@ function analyzeLiterature(doc, catalogs, visitedRegions, idx, lang) {
   };
 }
 
-function analyzeInventory(doc, idx, lang) {
+function analyzeInventory(doc, idx, lang, literature) {
+  const readingNames = new Map(Object.values(literature).flatMap(group => group.items.map(item => [item.id, item.name])));
   const inv = isPlainObject(doc.Inventory) ? doc.Inventory : {};
   const infos = isPlainObject(inv.InventoryInfos) ? inv.InventoryInfos : {};
   const groupLabels = ITEM_GROUP_LABELS[lang] || ITEM_GROUP_LABELS.en;
@@ -897,7 +901,7 @@ function analyzeInventory(doc, idx, lang) {
 
     entries.push({
       id,
-      name: pickLocalized(idx.tr.items?.[id], cat, id, lang),
+      name: pickLocalized(idx.tr.items?.[id], cat || { en: readingNames.get(id) }, id, lang),
       group,
       groupLabel: groupLabels[group] || group,
       currentAmount: typeof val.CurrentAmount === 'number' ? val.CurrentAmount : 0,
@@ -1169,7 +1173,7 @@ export function analyzeParsedSave(parsed, catalogs, options = {}) {
       achItem.blockedByQuests = blockers;
     }
     const literature = analyzeLiterature(doc, catalogs, visitedRegions, idx, lang);
-    const inventory = analyzeInventory(doc, idx, lang);
+    const inventory = analyzeInventory(doc, idx, lang, literature);
     const regionProgress = buildRegionProgress(idx, visitedRegions, exploration, bosses, enemiesWithRegionFlag, literature);
     const cleanupChecklist = buildCleanupChecklist(regionProgress);
     const summary = analyzeSlotSummary(
