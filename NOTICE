@@ -15,6 +15,9 @@ Official artwork
 The following files in docs/assets/ use official Phantom Blade Zero artwork
 and screenshots published on the official Media Hub at https://pbz.s-game.com/:
 
+- logo-en.svg (https://pbz.s-game.com/assets/icons/logo-en.svg)
+- preview-mist-{720,1600}.webp (assets/media/concept_art/scene1.jpg)
+- preview-{bosses,quests,achievements}-540.webp (assets/media/screenshots/tga_5.png, tga_3.png, 008.jpg respectively)
 - landing-hero-720.webp, landing-hero-1280.webp
 - banner-overview-720.webp, banner-overview-1280.webp
 - banner-bosses-720.webp, banner-bosses-1280.webp

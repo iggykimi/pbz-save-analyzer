@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pbz-analyzer-1.0.0-r7';
+const CACHE_NAME = 'pbz-analyzer-1.0.0-r8';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -16,11 +16,12 @@ const CORE_ASSETS = [
   './assets/apple-touch-icon.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
-  './assets/landing-hero-720.webp',
-  './assets/landing-hero-1280.webp',
-  './assets/dashboard-shot-800.webp',
-  './assets/dashboard-shot-1200.webp',
-  './assets/dashboard-shot-1600.webp',
+  './assets/preview-achievements-540.webp',
+  './assets/preview-bosses-540.webp',
+  './assets/preview-mist-1600.webp',
+  './assets/preview-mist-720.webp',
+  './assets/preview-quests-540.webp',
+  './assets/logo-en.svg',
   './assets/banner-overview-720.webp',
   './assets/banner-overview-1280.webp',
   './assets/banner-bosses-720.webp',
@@ -96,6 +97,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request)),
+      .catch(() => caches.match(event.request, { ignoreSearch: event.request.mode === 'navigate' })),
   );
 });

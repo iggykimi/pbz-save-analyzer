@@ -18,7 +18,7 @@ const urlLang = urlParams.get('lang');
 const savedLang = localStorage.getItem(STORAGE_LANG);
 const initialLang = ['es', 'en'].includes(urlLang)
   ? urlLang
-  : (['es', 'en'].includes(savedLang) ? savedLang : 'en');
+  : (['es', 'en'].includes(savedLang) ? savedLang : (navigator.language.startsWith('es') ? 'es' : 'en'));
 
 const state = {
   mode: 'detecting',
@@ -185,10 +185,26 @@ function formatMs(ms) {
   return mins > 0 ? `${mins}m ${rem}s` : `${totalSec.toFixed(2)}s`;
 }
 
+async function copyText(button, value) {
+  try {
+    await navigator.clipboard.writeText(value);
+    button.textContent = t().copied + ' ✓';
+  } catch {
+    button.textContent = t().copyFailed;
+  }
+}
+
+function slotLabel(name) {
+  const match = /^(Auto|Manual)Save(\d+)$/.exec(name);
+  if (!match) return name;
+  return (match[1] === 'Auto' ? t().autoSave : t().manualSave) + ' ' + match[2];
+}
+
 function formatSaveDate(str) {
   if (!str) return '—';
   const m = String(str).match(/^(\d{4})\.(\d{2})\.(\d{2})-(\d{2})\.(\d{2})\.(\d{2})$/);
   if (!m) return str;
+  if (state.lang === 'en') return `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6]}`;
   return `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}:${m[6]}`;
 }
 
@@ -229,6 +245,17 @@ function isRegionVisible(region) {
 function updateStaticChrome() {
   const txt = t();
   document.documentElement.lang = state.lang;
+  document.title = txt.appTitle + ' · ' + txt.appSubtitle;
+  document.querySelector('meta[name="description"]').content = txt.landing.desc + ' ' + txt.landing.privacy;
+  document.querySelector('link[rel="canonical"]').href = document.querySelector(`link[hreflang="${state.lang}"]`).href;
+  document.getElementById('ui-subtitle').textContent = txt.appSubtitle;
+  document.getElementById('privacy-text').textContent = txt.landing.privacy;
+  document.getElementById('settings-btn').setAttribute('aria-label', txt.settings);
+  document.querySelector('.rail-nav').setAttribute('aria-label', txt.navigation);
+  document.querySelector('.tablist').setAttribute('aria-label', txt.sections);
+  els.quickSearchBtn.setAttribute('aria-label', txt.quickSearch);
+  els.sharePngBtn.setAttribute('aria-label', txt.sharePng);
+  els.reloadBtn.title = txt.reload;
   document.getElementById('ui-readonly').textContent = txt.readOnly;
   document.getElementById('ui-spoiler-label').textContent = txt.spoilerGroupLabel;
   document.getElementById('ui-lang-label').textContent = txt.langGroupLabel;
@@ -250,6 +277,7 @@ function updateStaticChrome() {
   const kofiSpan = document.querySelector('#ui-kofi-link span');
   if (kofiSpan) kofiSpan.textContent = txt.kofiBtn;
   els.globalSearchInput.placeholder = txt.searchModal.placeholder;
+  els.globalSearchInput.setAttribute('aria-label', txt.searchModal.title);
 
   const spoilerLabels = { strict: txt.spoilerStrict, visited: txt.spoilerVisited, all: txt.spoilerAll };
   const spoilerTitles = { strict: txt.spoilerStrictTitle, visited: txt.spoilerVisitedTitle, all: txt.spoilerAllTitle };
@@ -269,14 +297,15 @@ function updateStaticChrome() {
 
 // Accessible Tabs
 function activateTab(tabName, moveFocus = false) {
+  if (state.activeTab !== tabName) window.scrollTo(0, 0);
   state.activeTab = tabName;
   const targetId = `tab-${tabName}`;
   for (const tab of els.tabs) {
     const selected = tab.id === targetId;
     tab.setAttribute('aria-selected', selected ? 'true' : 'false');
     tab.tabIndex = selected ? 0 : -1;
-    if (selected && moveFocus) {
-      tab.focus();
+    if (selected) {
+      if (moveFocus) tab.focus({ preventScroll: true });
       tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
   }
@@ -382,8 +411,7 @@ function openDetailDrawer({ kicker, title, summaryStats = [], specs = [], intern
             type: 'button',
             class: 'btn btn-ghost btn-sm',
             onClick: async (e) => {
-              await navigator.clipboard.writeText(internalId);
-              e.currentTarget.textContent = `${t().copied} ✓`;
+              await copyText(e.currentTarget, internalId);
             },
           }, svgIcon('ico-copy'), dTxt.copyId),
         ),
@@ -458,7 +486,7 @@ function openQuestDetail(q) {
               'div',
               { class: 'checklist-row' },
               h('span', {}, `${txt.branchPrefix} ${b.branchId}`),
-              h('div', { style: 'display:flex;align-items:center;gap:8px;flex:none' }, h('span', { class: 'mono', style: 'font-size:11px;color:var(--text-dim)' }, b.dirtyTime ? formatSaveDate(b.dirtyTime) : '—'), h('span', { class: `badge ${badgeCls}` }, st.label)),
+              h('div', { style: 'display:flex;align-items:center;gap:8px;flex:none' }, h('span', { class: 'mono', style: 'font-size:12.5px;color:var(--text-dim)' }, b.dirtyTime ? formatSaveDate(b.dirtyTime) : '—'), h('span', { class: `badge ${badgeCls}` }, st.label)),
             );
           })
         : h('span', { class: 'entity-sub' }, txt.noBranches),
@@ -467,7 +495,7 @@ function openQuestDetail(q) {
       ? h(
           'div',
           { class: 'action-strip' },
-          h('strong', {}, `${t().summary.salvageInSlot}: ${q.salvageInfo.lastSalvageSlot.slotName}`),
+          h('strong', {}, `${t().summary.salvageInSlot}: ${slotLabel(q.salvageInfo.lastSalvageSlot.slotName)}`),
           h('span', { class: 'entity-sub' }, formatSaveDate(q.salvageInfo.lastSalvageSlot.dateTime)),
           h('button', { type: 'button', class: 'btn btn-crimson btn-sm', onClick: () => { els.detailDialog.close(); switchToSlot(q.salvageInfo.lastSalvageSlot.slotName); } }, t().summary.jumpToSlot),
         )
@@ -543,7 +571,7 @@ function openAchievementDetail(ach) {
           { class: 'action-strip' },
           h('strong', {}, `${txt.blockedAlert}: ${blk.displayName}`),
           blk.salvageSlot
-            ? h('button', { type: 'button', class: 'btn btn-crimson btn-sm', onClick: () => { els.detailDialog.close(); switchToSlot(blk.salvageSlot.slotName); } }, `${t().summary.salvageInSlot}: ${blk.salvageSlot.slotName}`)
+            ? h('button', { type: 'button', class: 'btn btn-crimson btn-sm', onClick: () => { els.detailDialog.close(); switchToSlot(blk.salvageSlot.slotName); } }, `${t().summary.salvageInSlot}: ${slotLabel(blk.salvageSlot.slotName)}`)
             : null,
         ),
       );
@@ -607,8 +635,7 @@ function openSettingsDialog() {
         ? h('button', { type: 'button', class: 'btn btn-ghost', onClick: async (e) => {
             const s = state.analysis.slot.summary;
             const lines = [`# Phantom Blade Zero — ${s.slotName}`, `- ${t().summary.completionTitle}: **${s.overallCompletionPct}%**`, `- ${t().summary.playtime}: ${formatDuration(s.gameTimeSeconds)}`, `- ${t().summary.deaths}: ${s.diedTimes}`, ...s.progressBars.map((p) => `- ${p.label}: ${p.current} / ${p.total}`)];
-            await navigator.clipboard.writeText(lines.join('\n'));
-            e.currentTarget.textContent = `${t().copied} ✓`;
+            await copyText(e.currentTarget, lines.join('\n'));
           } }, sTxt.exportMdBtn)
         : null,
     ),
@@ -761,7 +788,7 @@ async function openShareCardModal() {
   }
   ctx.fillStyle = muted;
   ctx.font = `700 15px ${font}`;
-  ctx.fillText('PHANTOM BLADE ZERO · SAVE ANALYZER', 112, 76);
+  ctx.fillText(`PHANTOM BLADE ZERO · ${txt.appSubtitle.toUpperCase()}`, 112, 76, 860);
 
   // Headline stat only (no region or boss names, so the card is spoiler-safe)
   const pct = Math.max(0, Math.min(100, Number(s.overallCompletionPct) || 0));
@@ -814,12 +841,13 @@ async function openShareCardModal() {
     'div',
     { style: 'display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end' },
     h('button', { type: 'button', class: 'btn btn-ghost', onClick: async (e) => {
+      const button = e.currentTarget;
       try {
         const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        e.currentTarget.textContent = `${txt.shareModal.copiedImg} ✓`;
+        button.textContent = `${txt.shareModal.copiedImg} ✓`;
       } catch {
-        e.currentTarget.textContent = 'PNG ↓';
+        button.textContent = txt.copyFailed;
       }
     } }, txt.shareModal.copyImg),
     h('button', { type: 'button', class: 'btn btn-crimson', onClick: () => {
@@ -842,98 +870,48 @@ function renderLanding() {
   els.quickSearchBtn.hidden = true;
   els.sharePngBtn.hidden = true;
   els.reloadBtn.hidden = true;
-  els.sourceLabel.textContent = `· ${t().noLocalSource}`;
 
-  const copyBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: async (e) => { await navigator.clipboard.writeText(txt.wherePath); e.currentTarget.textContent = `${t().copied} ✓`; } }, txt.copyPath);
-  const feature = (title, desc) => h(
-    'li',
-    { class: 'landing-feature' },
-    h('h3', {}, title),
-    h('p', {}, desc),
-  );
-  const langToggle = h(
-    'div',
-    { class: 'segmented landing-lang', role: 'group', 'aria-label': t().langGroupLabel },
-    ['en', 'es'].map((code) => h('button', {
-      type: 'button',
-      class: 'seg-btn',
-      'data-lang': code,
-      'aria-pressed': state.lang === code ? 'true' : 'false',
-      onClick: () => setLanguage(code),
-    }, code.toUpperCase())),
+  const folder = 'ProjectPBZ\\Saved\\SaveGames\\Steam\\';
+  const preview = (section, title, description) => h('button', {
+    class: 'preview', type: 'button', onClick: () => loadDemoSave(section),
+  },
+    h('img', { src: './assets/preview-' + section + '-540.webp', alt: '', loading: 'lazy', width: 540, height: 310 }),
+    h('strong', {}, svgIcon('ico-' + section), title, h('span', { 'aria-hidden': 'true' }, '›')),
+    h('span', {}, description),
   );
 
   clearAndAppend(
     els.landing,
-    h(
-      'section',
-      { class: 'landing-hero' },
+    h('section', { class: 'landing-hero' },
       h('img', {
-        class: 'landing-hero-art',
-        src: './assets/landing-hero-1280.webp',
-        srcset: './assets/landing-hero-720.webp 720w, ./assets/landing-hero-1280.webp 1280w',
-        sizes: '(max-width: 1160px) 100vw, 1120px',
-        alt: '',
-        width: 1280,
-        height: 720,
-        fetchpriority: 'high',
-        decoding: 'async',
+        class: 'banner-art', src: './assets/preview-mist-1600.webp',
+        srcset: './assets/preview-mist-720.webp 720w, ./assets/preview-mist-1600.webp 1600w',
+        sizes: '100vw', alt: '', fetchpriority: 'high',
       }),
-      h(
-        'div',
-        { class: 'landing-hero-inner' },
-        h('h1', { class: 'landing-title' }, txt.title),
+      h('div', { class: 'landing-inner' },
+        h('h1', {}, h('img', { src: './assets/logo-en.svg', alt: 'Phantom Blade Zero', width: 346, height: 30 }), txt.title),
         h('p', { class: 'landing-desc' }, txt.desc),
-        h(
-          'div',
-          { class: 'landing-cta-row' },
+        h('div', { class: 'landing-actions' },
           h('button', { type: 'button', class: 'btn btn-crimson btn-lg', id: 'landing-pick-btn', onClick: () => els.fileUpload.click() }, svgIcon('ico-upload'), txt.pickBtn),
-          h('button', { type: 'button', class: 'btn btn-ghost btn-lg', id: 'landing-demo-btn', onClick: loadDemoSave }, txt.demoBtn),
+          h('button', { type: 'button', class: 'btn btn-ghost btn-lg', id: 'landing-demo-btn', onClick: () => loadDemoSave('summary') }, txt.demoBtn),
         ),
-        h('p', { class: 'landing-privacy' }, txt.privacy),
+        h('p', { class: 'drop-tip' }, txt.drop),
       ),
     ),
-    h(
-      'section',
-      { class: 'landing-shot' },
-      h(
-        'figure',
-        { class: 'shot-frame' },
-        h('img', {
-          src: './assets/dashboard-shot-1200.webp',
-          srcset: './assets/dashboard-shot-800.webp 800w, ./assets/dashboard-shot-1200.webp 1200w, ./assets/dashboard-shot-1600.webp 1600w',
-          sizes: '(max-width: 760px) 94vw, (max-width: 1160px) calc(100vw - 96px), 1056px',
-          alt: txt.shotAlt,
-          width: 1280,
-          height: 800,
-          fetchpriority: 'high',
-          decoding: 'async',
-        }),
-        h('figcaption', {}, txt.shotCaption),
+    h('section', { class: 'save-guide' },
+      h('div', {}, h('h2', {}, txt.whereTitle), h('p', {}, txt.directions)),
+      h('div', { class: 'path-code-row' },
+        h('code', {}, folder),
+        h('button', { type: 'button', class: 'btn btn-ghost', onClick: e => copyText(e.currentTarget, folder) }, svgIcon('ico-copy'), txt.copyPath),
       ),
     ),
-    h(
-      'section',
-      { class: 'landing-features' },
-      h('h2', { class: 'landing-features-title' }, txt.featuresTitle),
-      h(
-        'ul',
-        { class: 'landing-feature-grid' },
-        feature(txt.f1Title, txt.f1Desc),
-        feature(txt.f2Title, txt.f2Desc),
-        feature(txt.f3Title, txt.f3Desc),
+    h('section', { class: 'examples' },
+      h('h2', {}, txt.featuresTitle),
+      h('div', { class: 'previews' },
+        preview('bosses', txt.f1Title, txt.f1Desc),
+        preview('quests', txt.f2Title, txt.f2Desc),
+        preview('achievements', txt.f3Title, txt.f3Desc),
       ),
-    ),
-    h(
-      'section',
-      { class: 'landing-save-path' },
-      h(
-        'div',
-        { class: 'path-helper' },
-        h('strong', {}, txt.whereTitle),
-        h('div', { class: 'path-code-row' }, h('code', {}, txt.wherePath), copyBtn),
-      ),
-      h('p', { class: 'landing-save-note' }, txt.spoilerNote),
     ),
     h(
       'footer',
@@ -942,7 +920,6 @@ function renderLanding() {
       h(
         'div',
         { class: 'landing-footer-links' },
-        langToggle,
         h('a', { href: 'https://github.com/iggykimi/pbz-save-analyzer', target: '_blank', rel: 'noopener noreferrer' }, txt.linkGitHub),
         h('a', { href: 'https://ko-fi.com/iggykimi', target: '_blank', rel: 'noopener noreferrer' }, txt.linkKofi),
         h('a', { href: './NOTICE.txt', target: '_blank', rel: 'noopener' }, txt.linkNotice),
@@ -1081,7 +1058,7 @@ function renderSummary() {
             h('div', { class: 'loadout-col-head' }, svgIcon('ico-sword'), txt.loadoutMain),
             lo.mainWeapons.length
               ? lo.mainWeapons.map((w) =>
-                  h('button', { type: 'button', class: `loadout-item-btn ${w.isActiveMain ? 'is-active' : ''}`, onClick: () => openEquipmentDetail(w, t().arsenal.mainWeapon) }, h('span', { style: 'font-weight:600' }, w.name), h('span', { class: 'mono', style: 'font-size:11px;color:var(--text-muted)' }, w.isActiveMain ? `${txt.activeBadge} · Nv.${w.level}` : `Nv.${w.level}`)),
+                  h('button', { type: 'button', class: `loadout-item-btn ${w.isActiveMain ? 'is-active' : ''}`, onClick: () => openEquipmentDetail(w, t().arsenal.mainWeapon) }, h('span', { style: 'font-weight:600' }, w.name), h('span', { class: 'mono', style: 'font-size:12.5px;color:var(--text-muted)' }, w.isActiveMain ? `${txt.activeBadge} · ${t().levelShort} ${w.level}` : `${t().levelShort} ${w.level}`)),
                 )
               : h('span', { class: 'entity-sub' }, txt.emptySlot),
           ),
@@ -1091,7 +1068,7 @@ function renderSummary() {
             h('div', { class: 'loadout-col-head' }, svgIcon('ico-spear'), txt.loadoutPhantom),
             lo.phantomWeapons.length
               ? lo.phantomWeapons.map((w) =>
-                  h('button', { type: 'button', class: 'loadout-item-btn', onClick: () => openEquipmentDetail(w, t().arsenal.phantomWeapon) }, h('span', { style: 'font-weight:600' }, w.name), h('span', { class: 'mono', style: 'font-size:11px;color:var(--text-muted)' }, `Nv.${w.level}`)),
+                  h('button', { type: 'button', class: 'loadout-item-btn', onClick: () => openEquipmentDetail(w, t().arsenal.phantomWeapon) }, h('span', { style: 'font-weight:600' }, w.name), h('span', { class: 'mono', style: 'font-size:12.5px;color:var(--text-muted)' }, `${t().levelShort} ${w.level}`)),
                 )
               : h('span', { class: 'entity-sub' }, txt.emptySlot),
           ),
@@ -1101,7 +1078,7 @@ function renderSummary() {
             h('div', { class: 'loadout-col-head' }, svgIcon('ico-ring'), `${txt.loadoutAcc} (${lo.accessories.length}/${lo.accessorySlotTotal})`),
             lo.accessories.length
               ? lo.accessories.map((a) =>
-                  h('button', { type: 'button', class: 'loadout-item-btn', onClick: () => openEquipmentDetail(a, t().arsenal.accessory) }, h('span', { style: 'font-weight:600' }, a.name), a.level > 0 ? h('span', { class: 'mono', style: 'font-size:11px' }, `+${a.level}`) : null),
+                  h('button', { type: 'button', class: 'loadout-item-btn', onClick: () => openEquipmentDetail(a, t().arsenal.accessory) }, h('span', { style: 'font-weight:600' }, a.name), a.level > 0 ? h('span', { class: 'mono', style: 'font-size:12.5px' }, `+${a.level}`) : null),
                 )
               : h('span', { class: 'entity-sub' }, txt.emptySlot),
           ),
@@ -1114,7 +1091,7 @@ function renderSummary() {
               [txt.bottomMed, lo.bottomMedicine],
             ].map(([slotLbl, m]) =>
               m
-                ? h('div', { class: 'loadout-item-btn', style: 'cursor:default' }, h('span', { style: 'font-weight:600' }, m.name), h('span', { class: 'mono', style: 'font-size:11px;color:var(--text-muted)' }, `${slotLbl} · ${m.currentTime}/${m.maxTime}`))
+                ? h('div', { class: 'loadout-item-btn', style: 'cursor:default' }, h('span', { style: 'font-weight:600' }, m.name), h('span', { class: 'mono', style: 'font-size:12.5px;color:var(--text-muted)' }, `${slotLbl} · ${m.currentTime}/${m.maxTime}`))
                 : h('span', { class: 'entity-sub' }, `${slotLbl}: ${txt.emptySlot}`),
             ),
           ),
@@ -1151,8 +1128,8 @@ function renderSummary() {
               salvage
                 ? h(
                     'div',
-                    { style: 'display:flex;align-items:center;gap:8px;font-size:12px' },
-                    h('span', { style: 'color:#72eab6' }, `${txt.salvageInSlot}: ${salvage.slotName} (${formatSaveDate(salvage.dateTime)})`),
+                    { style: 'display:flex;align-items:center;gap:8px;font-size:13px' },
+                    h('span', { style: 'color:#72eab6' }, `${txt.salvageInSlot}: ${slotLabel(salvage.slotName)} (${formatSaveDate(salvage.dateTime)})`),
                     h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => switchToSlot(salvage.slotName) }, txt.jumpToSlot),
                   )
                 : null,
@@ -1168,21 +1145,21 @@ function renderSummary() {
   if (state.mode === 'local') {
     compareOptions.push(['__auto__', txt.compareDailyOpt]);
     for (const sItem of slots) {
-      if (sItem.name !== state.analysis.selectedSlotName) compareOptions.push([`slot:${sItem.name}`, `${txt.slotLabel || 'Slot'}: ${sItem.name} (${formatSaveDate(sItem.dateTime)})`]);
+      if (sItem.name !== state.analysis.selectedSlotName) compareOptions.push([`slot:${sItem.name}`, `${t().slotLabel}: ${slotLabel(sItem.name)} (${formatSaveDate(sItem.dateTime)})`]);
     }
     for (const f of state.files) {
       if (f.id !== state.currentFile) compareOptions.push([f.id, `${f.group}: ${f.name}`]);
     }
   } else {
     for (const sItem of slots) {
-      if (sItem.name !== state.analysis.selectedSlotName) compareOptions.push([sItem.name, `${sItem.name} (${formatSaveDate(sItem.dateTime)})`]);
+      if (sItem.name !== state.analysis.selectedSlotName) compareOptions.push([sItem.name, `${slotLabel(sItem.name)} (${formatSaveDate(sItem.dateTime)})`]);
     }
   }
 
   let compareSection = null;
   if (compareOptions.length > 0) {
     const d = state.sessionDiff?.diff;
-    const hasDelta = d && (d.playtimeDeltaSec > 0 || d.newBosses?.length || d.newEquipment?.length || d.newQuestsCompleted?.length || d.newFlowers?.length || d.newBooks?.length);
+    const hasDelta = d && (d.newBellsCount || d.playtimeDeltaSec > 0 || d.newBosses?.length || d.newEquipment?.length || d.newQuestsCompleted?.length || d.newFlowers?.length || d.newBooks?.length);
 
     compareSection = h(
       'section',
@@ -1193,9 +1170,9 @@ function renderSummary() {
         h('div', { style: 'display:flex;align-items:center;gap:8px;font-weight:700' }, svgIcon('ico-compare'), txt.compareTitle),
         h(
           'label',
-          { style: 'display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted)' },
+          { style: 'display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted)' },
           txt.compareBase,
-          h('select', { style: 'min-height:28px;font-size:12px', onChange: (e) => onCompareBaseChange(e.target.value) }, [
+          h('select', { style: 'min-height:28px;font-size:13px', onChange: (e) => onCompareBaseChange(e.target.value) }, [
             state.mode === 'browser' && state.compareBase === '__auto__' ? h('option', { value: '__auto__', selected: true }, '—') : null,
             ...compareOptions.map(([val, lbl]) => h('option', { value: val, selected: state.compareBase === val }, lbl)),
           ]),
@@ -1206,18 +1183,18 @@ function renderSummary() {
             'div',
             { class: 'compare-deltas' },
             h('span', { class: 'mono badge badge-muted' }, `+${formatDuration(d.playtimeDeltaSec)}`),
-            d.newBosses?.length ? h('span', { class: 'badge badge-jade' }, `+${d.newBosses.length} ${txt.sessionNewBosses}`) : null,
-            d.newEquipment?.length ? h('span', { class: 'badge badge-gold' }, `+${d.newEquipment.length} ${txt.sessionNewGear}`) : null,
-            d.newQuestsCompleted?.length ? h('span', { class: 'badge badge-muted' }, `+${d.newQuestsCompleted.length} ${txt.sessionNewQuests}`) : null,
-            d.newFlowers?.length ? h('span', { class: 'badge badge-gold' }, `+${d.newFlowers.length} ${txt.sessionNewFlowers}`) : null,
-            d.newBooks?.length ? h('span', { class: 'badge badge-muted' }, `+${d.newBooks.length} ${txt.sessionNewBooks}`) : null,
-            d.newBellsCount ? h('span', { class: 'badge badge-muted' }, `+${d.newBellsCount} ${txt.bellsShort}`) : null,
+            d.newBosses?.length ? h('span', { class: 'badge badge-jade' }, `+${d.newBosses.length} ${d.newBosses.length === 1 ? txt.sessionNewBossesOne : txt.sessionNewBosses}`) : null,
+            d.newEquipment?.length ? h('span', { class: 'badge badge-gold' }, `+${d.newEquipment.length} ${d.newEquipment.length === 1 ? txt.sessionNewGearOne : txt.sessionNewGear}`) : null,
+            d.newQuestsCompleted?.length ? h('span', { class: 'badge badge-muted' }, `+${d.newQuestsCompleted.length} ${d.newQuestsCompleted.length === 1 ? txt.sessionNewQuestsOne : txt.sessionNewQuests}`) : null,
+            d.newFlowers?.length ? h('span', { class: 'badge badge-gold' }, `+${d.newFlowers.length} ${d.newFlowers.length === 1 ? txt.sessionNewFlowersOne : txt.sessionNewFlowers}`) : null,
+            d.newBooks?.length ? h('span', { class: 'badge badge-muted' }, `+${d.newBooks.length} ${d.newBooks.length === 1 ? txt.sessionNewBooksOne : txt.sessionNewBooks}`) : null,
+            d.newBellsCount ? h('span', { class: 'badge badge-muted' }, `+${d.newBellsCount} ${d.newBellsCount === 1 ? txt.sessionBell : txt.bellsShort}`) : null,
           )
         : h('span', { class: 'entity-sub' }, txt.compareNoChanges),
       hasDelta
         ? h(
             'details',
-            { style: 'font-size:12px;color:var(--text-muted)' },
+            { style: 'font-size:13px;color:var(--text-muted)' },
             h('summary', { style: 'cursor:pointer;font-weight:600' }, txt.compareDetails),
             h(
               'ul',
@@ -1263,7 +1240,7 @@ function renderSummary() {
       h('div', { class: `region-name ${!visible ? 'masked-blur' : ''}` }, visible ? r.name : txt.hiddenRegionName),
       h('div', { class: 'meter' }, h('div', { class: `meter-fill ${bossPct === 100 ? 'jade' : ''}`, style: `width:${visible ? bossPct : 0}%` })),
       visible
-        ? h('div', { class: 'region-foot num' }, h('span', {}, `${r.bellsCount} ${txt.bellsShort}`), h('span', {}, `${r.flowers.done}/${r.flowers.total} ${txt.flowersShort}`), h('span', {}, `${r.fogZones} ${txt.fogShort}`))
+        ? h('div', { class: 'region-foot num' }, h('span', {}, `${txt.bells} · ${r.bellsCount}`), r.flowers.total ? h('span', {}, `${txt.flowersShort} · ${r.flowers.done}/${r.flowers.total}`) : null, h('span', {}, `${txt.fogShort} · ${r.fogZones}`))
         : null,
     );
   });
@@ -1324,14 +1301,14 @@ function renderSummary() {
               activateTab(p.tab, false);
             },
           },
-          h('div', { class: 'bento-top' }, h('span', { style: 'font-weight:600;font-size:13px;display:flex;align-items:center;gap:7px' }, svgIcon(catIconMap[p.id] || 'ico-summary'), p.label), h('span', { class: 'mono', style: 'font-size:12px;color:var(--text-muted)' }, `${p.current}/${p.total}`)),
+          h('div', { class: 'bento-top' }, h('span', { style: 'font-weight:600;font-size:13px;display:flex;align-items:center;gap:7px' }, svgIcon(catIconMap[p.id] || 'ico-summary'), p.label), h('span', { class: 'mono', style: 'font-size:13px;color:var(--text-muted)' }, `${p.current}/${p.total}`)),
           h('div', { class: 'meter' }, h('div', { class: `meter-fill ${percent === 100 ? 'jade' : ''}`, style: `width:${percent}%` })),
         );
       }),
     ),
   );
 
-  clearAndAppend(els.summary, hero, loadoutSection, regretStrip, compareSection, highlightsSection, journeySection, cleanupSection, bentoSection);
+  clearAndAppend(els.summary, hero, regretStrip, loadoutSection, compareSection, highlightsSection, cleanupSection, journeySection, bentoSection);
 }
 
 function renderBosses() {
@@ -1345,7 +1322,7 @@ function renderBosses() {
     { class: 'section-banner bosses-bg' },
     bannerImg('bosses', '68% 42%'),
     h('div', {}, h('h1', {}, txt.bannerTitle || txt.title), txt.bannerDesc ? h('p', {}, txt.bannerDesc) : null),
-    h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${bosses.codexDefeatedCount ?? bosses.defeatedCount} / ${bosses.totalCatalogBosses}`), h('span', { class: 'section-banner-lbl' }, txt.defeated)),
+    h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${bosses.codexDefeatedCount ?? bosses.defeatedCount} / ${bosses.totalCatalogBosses}`), h('span', { class: 'section-banner-lbl' }, txt.onlyDefeated)),
   );
 
   const extraDefeated = Math.max(0, bosses.defeatedCount - (bosses.codexDefeatedCount ?? bosses.defeatedCount));
@@ -1355,7 +1332,7 @@ function renderBosses() {
     h(
       'div',
       { class: 'stat-cell' },
-      h('span', { class: 'stat-label' }, `${txt.defeated} (${txt.codexPoolLabel})`),
+      h('span', { class: 'stat-label' }, `${txt.onlyDefeated} (${txt.codexPoolLabel})`),
       h('div', { class: 'stat-val is-jade num' }, `${bosses.codexDefeatedCount ?? bosses.defeatedCount} / ${bosses.totalCatalogBosses}`),
       extraDefeated > 0 ? h('div', { class: 'stat-sub num' }, `+${extraDefeated} ${txt.extraEncounterBadge.toLowerCase()}`) : null,
     ),
@@ -1516,7 +1493,7 @@ function renderBosses() {
       },
       h('span', { class: `boss-roster-name ${!visible ? 'masked-blur' : ''}` }, visible ? b.name : txt.hiddenTitle),
       visible
-        ? h('span', { style: 'font-size:11px;color:var(--text-dim);flex:none' }, b.isCodexBoss ? '—' : txt.extraEncounterBadge)
+        ? h('span', { style: 'font-size:12.5px;color:var(--text-dim);flex:none' }, b.isCodexBoss ? '—' : txt.extraEncounterBadge)
         : h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: (e) => { e.stopPropagation(); state.revealedKeys.add(key); renderBosses(); } }, txt.revealBtn),
     );
   };
@@ -1748,7 +1725,7 @@ function renderQuests() {
     { class: 'section-banner quests-bg' },
     bannerImg('quests', '64% 38%'),
     h('div', {}, h('h1', {}, txt.bannerTitle), txt.bannerDesc ? h('p', {}, txt.bannerDesc) : null),
-    h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${quests.succeededCount} / ${quests.total}`), h('span', { class: 'section-banner-lbl' }, txt.okBadge)),
+    h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${quests.succeededCount} / ${quests.total}`), h('span', { class: 'section-banner-lbl' }, txt.succeeded)),
   );
 
   const startedCount = quests.quests.filter((x) => x.completion === 'QC_Started').length;
@@ -1853,7 +1830,7 @@ function renderQuests() {
         'div',
         { class: 'quest-row-actions' },
         salvageSlot
-          ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: (e) => { e.stopPropagation(); switchToSlot(salvageSlot.slotName); } }, `${txt.salvageNote}: ${salvageSlot.slotName} →`)
+          ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: (e) => { e.stopPropagation(); switchToSlot(salvageSlot.slotName); } }, `${txt.salvageNote}: ${slotLabel(salvageSlot.slotName)} →`)
           : null,
         badge,
       ),
@@ -1975,9 +1952,9 @@ function renderCodex() {
           class: `region-chip ${f.codexRegion === r.id ? 'is-active' : ''} ${!regVis ? 'is-locked' : ''}`,
           onClick: () => { if (regVis) { f.codexRegion = f.codexRegion === r.id ? 'all' : r.id; renderCodex(); } },
         },
-        h('span', { class: 'mono', style: 'font-size:11px;opacity:0.75' }, `#${String(r.order).padStart(2, '0')}`),
+        h('span', { class: 'mono', style: 'font-size:12.5px;opacity:0.75' }, `#${String(r.order).padStart(2, '0')}`),
         h('span', { class: !regVis ? 'masked-blur' : '' }, regVis ? r.name : t().summary.hiddenRegionName),
-        h('span', { class: 'num', style: 'font-size:11px;opacity:0.8' }, `${doneInReg}/${countInReg.length}`),
+        h('span', { class: 'num', style: 'font-size:12.5px;opacity:0.8' }, `${doneInReg}/${countInReg.length}`),
       );
     }),
   );
@@ -2303,10 +2280,10 @@ function renderAchievements() {
               hasBlockers
                 ? h(
                     'div',
-                    { style: 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:#ff9a9a' },
+                    { style: 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px;font-size:13px;color:#ff9a9a' },
                     h('span', {}, `${txt.blockedAlert}: ${a.blockedByQuests.map((b) => b.displayName).join(', ')}`),
                     salvageSlot
-                      ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: (e) => { e.stopPropagation(); switchToSlot(salvageSlot.slotName); } }, `${t().summary.salvageInSlot}: ${salvageSlot.slotName} →`)
+                      ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: (e) => { e.stopPropagation(); switchToSlot(salvageSlot.slotName); } }, `${t().summary.salvageInSlot}: ${slotLabel(salvageSlot.slotName)} →`)
                       : null,
                   )
                 : null,
@@ -2397,7 +2374,7 @@ async function loadRawJson() {
       h('select', { 'aria-label': txt.keyLabel, onChange: (e) => { state.filters.rawKey = e.target.value; loadRawJson(); } }, keyOptions.map((k) => h('option', { value: k, selected: state.filters.rawKey === k }, k === '*' ? txt.fullDoc : k))),
       h('input', { type: 'search', placeholder: txt.filterPlaceholder, value: state.filters.rawSearch, onInput: (e) => { state.filters.rawSearch = e.target.value; loadRawJson(); } }),
     ),
-    h('button', { type: 'button', class: 'btn btn-ghost', onClick: async (e) => { await navigator.clipboard.writeText(jsonText); e.currentTarget.textContent = `${t().copied} ✓`; } }, txt.copyJson),
+    h('button', { type: 'button', class: 'btn btn-ghost', onClick: async (e) => { await copyText(e.currentTarget, jsonText); } }, txt.copyJson),
   );
 
   const pre = h('pre', { class: 'json-viewer' });
@@ -2437,11 +2414,15 @@ function renderAll() {
 
   clearAndAppend(
     els.slotSelect,
-    state.analysis.slots.map((s) => h('option', { value: s.name, selected: s.name === state.analysis.selectedSlotName }, `${s.name} · ${s.mapDisplay}`)),
+    state.analysis.slots.map((s) => h('option', { value: s.name, selected: s.name === state.analysis.selectedSlotName }, `${slotLabel(s.name)} · ${s.mapDisplay}`)),
   );
 
   const src = state.analysis.source;
   const txt = t();
+  const leaveDemo = document.getElementById('leave-demo');
+  leaveDemo.hidden = !src.demo;
+  leaveDemo.textContent = txt.demo + ' · ' + txt.backHome;
+  els.sourceLabel.hidden = Boolean(src.demo);
   els.sourceLabel.textContent = src.type === 'upload'
     ? `· ${txt.uploadSourcePrefix}: ${src.name} (${Math.round(src.size / 1024)} KB)`
     : `· ${txt.localSourcePrefix}: ${src.file} (${Math.round(src.size / 1024)} KB)`;
@@ -2523,6 +2504,7 @@ async function reanalyzeBrowserSave(slotName = null) {
   const analysis = analyzeParsedSave(state.parsedBrowserSave, catalogs, { slotName, lang: state.lang });
   state.analysis = { source: state.browserSourceMeta, ...analysis };
   state.currentSlot = analysis.selectedSlotName;
+  if (state.compareBase === state.currentSlot) state.compareBase = '__auto__';
   if (state.compareBase !== '__auto__' && state.parsedBrowserSave.slots.has(state.compareBase)) {
     const baseAnalysis = analyzeParsedSave(state.parsedBrowserSave, catalogs, { slotName: state.compareBase, lang: state.lang });
     state.sessionDiff = { available: true, baseFile: state.compareBase, targetFile: analysis.selectedSlotName, diff: diffAnalyses(baseAnalysis, state.analysis) };
@@ -2530,6 +2512,17 @@ async function reanalyzeBrowserSave(slotName = null) {
     state.sessionDiff = null;
   }
   renderAll();
+}
+
+async function openSave(file) {
+  try {
+    await handleSaveFileUpload(file);
+  } catch (error) {
+    showError(t().openFailed);
+    const banner = els.errorBanner;
+    banner.append(h('details', {}, h('summary', {}, t().details), h('code', {}, error.message)));
+    banner.scrollIntoView({ block: 'center' });
+  }
 }
 
 async function handleSaveFileUpload(fileObj) {
@@ -2546,9 +2539,9 @@ async function handleSaveFileUpload(fileObj) {
   await reanalyzeBrowserSave(null);
 }
 
-function loadDemoSave() {
+function loadDemoSave(section) {
   showError('');
-  ensureBrowserCatalogs().then(() => {
+  ensureBrowserCatalogs().then(async () => {
     const demoSlots = new Map();
     demoSlots.set('__Advanced__', {
       name: '__Advanced__', uncompressedSize: 1000, compressedSize: 500,
@@ -2585,14 +2578,18 @@ function loadDemoSave() {
       },
     });
     state.parsedBrowserSave = { version: 3, slotCount: 4, slots: demoSlots };
-    state.browserSourceMeta = { type: 'upload', name: 'Demo_Save.sav', size: 12400 };
+    state.browserSourceMeta = { type: 'upload', demo: true, name: 'Demo_Save.sav', size: 12400 };
     state.compareBase = 'ManualSave1';
     state.revealedKeys.clear();
-    reanalyzeBrowserSave('AutoSave0');
-  });
+    await reanalyzeBrowserSave('AutoSave0');
+    activateTab(section, true);
+    window.scrollTo(0, 0);
+  }).catch(err => showError(err.message));
 }
 
 // Listeners
+document.querySelector('.upload-btn').addEventListener('click', () => els.fileUpload.click());
+document.getElementById('leave-demo').addEventListener('click', () => location.reload());
 for (const btn of els.spoilerBtns) {
   btn.addEventListener('click', () => { state.spoilerMode = btn.dataset.spoiler; localStorage.setItem(STORAGE_SPOILER, state.spoilerMode); renderAll(); });
 }
@@ -2600,7 +2597,11 @@ for (const btn of els.spoilerBtns) {
 async function setLanguage(lang) {
   if (!['en', 'es'].includes(lang) || lang === state.lang) return;
   state.lang = lang;
+  showError('');
   localStorage.setItem(STORAGE_LANG, state.lang);
+  const url = new URL(location.href);
+  url.searchParams.set('lang', lang);
+  history.replaceState(null, '', url);
   updateStaticChrome();
   if (state.parsedBrowserSave) await reanalyzeBrowserSave(state.currentSlot);
   else if (state.analysis && state.mode === 'local') await fetchLocalAnalysis({ file: state.currentFile, slot: state.currentSlot });
@@ -2639,7 +2640,8 @@ window.addEventListener('keydown', (e) => {
 els.fileUpload.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
-  try { await handleSaveFileUpload(file); } catch (err) { showError(err.message); } finally { e.target.value = ''; }
+  e.target.value = '';
+  await openSave(file);
 });
 
 window.addEventListener('dragover', (e) => { e.preventDefault(); els.dropOverlay.hidden = false; });
@@ -2648,7 +2650,7 @@ window.addEventListener('drop', async (e) => {
   e.preventDefault(); els.dropOverlay.hidden = true;
   const file = e.dataTransfer?.files?.[0];
   if (!file) return;
-  try { await handleSaveFileUpload(file); } catch (err) { showError(err.message); }
+  await openSave(file);
 });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {

@@ -7,7 +7,7 @@
 
 Web tool that reads Phantom Blade Zero save files (`PBZSaveGame.sav`, PBZS v3) in the browser. Read-only: nothing is uploaded and the save is never modified.
 
-[Open the web tool](https://iggykimi.github.io/pbz-save-analyzer/) · [Releases](https://github.com/iggykimi/pbz-save-analyzer/releases) · [Support on Ko-fi](https://ko-fi.com/iggykimi)
+[English](https://iggykimi.github.io/pbz-save-analyzer/?lang=en) · [Español](https://iggykimi.github.io/pbz-save-analyzer/?lang=es) · [Releases](https://github.com/iggykimi/pbz-save-analyzer/releases) · [Support on Ko-fi](https://ko-fi.com/iggykimi)
 
 ## What it shows
 
@@ -26,12 +26,14 @@ Web tool that reads Phantom Blade Zero save files (`PBZSaveGame.sav`, PBZS v3) i
 <SteamLibrary>\steamapps\common\PBZ\ProjectPBZ\Saved\SaveGames\Steam\<YourSteamID64>\PBZSaveGame.sav
 ```
 
+In Steam, right-click the game and choose **Properties → Installed Files → Browse**. From there, open `ProjectPBZ\Saved\SaveGames\Steam` and select the folder with your Steam ID.
+
 ## Usage
 
 ### Web tool
 
 1. Open [iggykimi.github.io/pbz-save-analyzer](https://iggykimi.github.io/pbz-save-analyzer/).
-2. Drop `PBZSaveGame.sav` anywhere on the page, or click `Open .sav`.
+2. Drop `PBZSaveGame.sav` anywhere on the page or click **Open save file**. To explore without a file, choose **Try the demo**.
 3. Switch slots or backups from the top bar.
 
 ### Local companion (Node.js 20+)

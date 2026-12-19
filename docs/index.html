@@ -7,6 +7,8 @@
   <title>Phantom Blade Zero Save Analyzer (read-only)</title>
   <meta name="description" content="Open PBZSaveGame.sav in your browser to see bosses, gear, missable quests and all 66 Steam achievements. Read-only; nothing is uploaded.">
   <meta name="theme-color" content="#0b0a0a">
+  <link rel="alternate" hreflang="en" href="https://iggykimi.github.io/pbz-save-analyzer/?lang=en">
+  <link rel="alternate" hreflang="es" href="https://iggykimi.github.io/pbz-save-analyzer/?lang=es">
   <link rel="canonical" href="https://iggykimi.github.io/pbz-save-analyzer/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Phantom Blade Zero Save Analyzer">
@@ -26,7 +28,7 @@
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
   <link rel="preload" href="./assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="./assets/landing-hero-1280.webp" imagesrcset="./assets/landing-hero-720.webp 720w, ./assets/landing-hero-1280.webp 1280w" imagesizes="(max-width: 1160px) 100vw, 1120px" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/preview-mist-1600.webp" imagesrcset="./assets/preview-mist-720.webp 720w, ./assets/preview-mist-1600.webp 1600w" imagesizes="100vw" fetchpriority="high">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -130,13 +132,15 @@
   </svg>
 
   <header class="command-bar">
+    <span class="privacy"><span class="dot-jade"></span><span id="privacy-text"></span></span>
     <div class="cmd-brand">
       <img src="./assets/favicon.svg" alt="" class="brand-emblem" width="32" height="32">
       <div class="cmd-title-wrap">
-        <span class="cmd-title">PHANTOM BLADE ZERO <span class="cmd-brand-tag">Save Analyzer</span></span>
+        <span class="cmd-title">PHANTOM BLADE ZERO <span class="cmd-brand-tag" id="ui-subtitle">Save Analyzer</span></span>
         <span class="cmd-sub">
           <span class="dot-jade" aria-hidden="true"></span>
           <span id="ui-readonly">Read-Only</span>
+          <button type="button" id="leave-demo" hidden></button>
           <span id="save-source-label" class="cmd-source">· Loading…</span>
         </span>
       </div>
@@ -157,11 +161,11 @@
         <span class="hide-sm" id="ui-reload-txt">Reload</span>
       </button>
 
-      <label class="btn btn-crimson upload-btn">
+      <button type="button" class="btn btn-crimson upload-btn">
         <svg class="ico"><use href="#ico-upload"/></svg>
         <span id="ui-load-txt">Open .sav</span>
-        <input type="file" id="file-upload" accept=".sav" hidden>
-      </label>
+      </button>
+      <input type="file" id="file-upload" accept=".sav" hidden>
 
       <button type="button" id="quick-search-btn" class="btn btn-ghost" hidden>
         <svg class="ico"><use href="#ico-search"/></svg>
@@ -173,6 +177,10 @@
         <span class="hide-md" id="ui-share-txt">Share PNG</span>
       </button>
 
+      <div class="segmented home-lang" role="group" aria-labelledby="ui-lang-label">
+        <button type="button" class="seg-btn" data-lang="en" lang="en">English</button>
+        <button type="button" class="seg-btn" data-lang="es" lang="es">Español</button>
+      </div>
       <button type="button" id="settings-btn" class="btn btn-icon" aria-label="Settings">
         <svg class="ico"><use href="#ico-gear"/></svg>
       </button>
