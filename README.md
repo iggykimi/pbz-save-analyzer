@@ -1,11 +1,11 @@
 ![Phantom Blade Zero Save Analyzer](docs/assets/og-cover.jpg)
 
-# Phantom Blade Zero Save Analyzer
+# Phantom Blade Zero Save Analyzer & Steam Achievement Tracker
 
 [![Open web tool](https://img.shields.io/badge/Open_web_tool-GitHub_Pages-e03e3e?style=for-the-badge)](https://iggykimi.github.io/pbz-save-analyzer/)
 [![Release](https://img.shields.io/github/v/release/iggykimi/pbz-save-analyzer?style=for-the-badge&color=2ec486)](https://github.com/iggykimi/pbz-save-analyzer/releases)
 
-Free Phantom Blade Zero save analyzer and Steam achievement tracker for PC. Open `PBZSaveGame.sav` in your browser to find missing bosses, recoverable quests and collectibles. Your save stays on your device and is never modified.
+Check which bosses, quests and collectibles you’re missing in Phantom Blade Zero on PC. Open `PBZSaveGame.sav` in the free browser tool to see your progress toward Steam achievements. Your save stays on your device and the analyzer never changes it.
 
 [English](https://iggykimi.github.io/pbz-save-analyzer/?lang=en) · [Español](https://iggykimi.github.io/pbz-save-analyzer/es.html) · [Releases](https://github.com/iggykimi/pbz-save-analyzer/releases) · [Support on Ko-fi](https://ko-fi.com/iggykimi)
 
