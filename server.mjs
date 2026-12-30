@@ -12,6 +12,11 @@ const CATALOG_DIR = path.join(DOCS_DIR, 'catalogs');
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT || 4173);
 const MAX_UPLOAD_BYTES = 16 * 1024 * 1024;
+const MAX_LOCAL_CACHE = 20;
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+};
 
 function loadCatalogs() {
   const read = (name) => JSON.parse(fs.readFileSync(path.join(CATALOG_DIR, name), 'utf8'));
@@ -111,6 +116,7 @@ function sendJson(res, status, data) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...SECURITY_HEADERS,
   });
   res.end(body);
 }
@@ -212,6 +218,9 @@ function getParsedLocalSave(relPath) {
   }
 
   const parsed = parseSaveBuffer(buf);
+  if (localFileCache.size >= MAX_LOCAL_CACHE) {
+    localFileCache.delete(localFileCache.keys().next().value);
+  }
   localFileCache.set(rel, { mtimeMs: st.mtimeMs, size: st.size, parsed });
   return { rel, parsed, mtime: st.mtime.toISOString(), size: st.size };
 }
@@ -368,6 +377,7 @@ function serveStatic(reqPath, res) {
   res.writeHead(200, {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
     'Cache-Control': 'no-cache',
+    ...SECURITY_HEADERS,
   });
   fs.createReadStream(full).pipe(res);
 }
