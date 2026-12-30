@@ -2204,8 +2204,8 @@ function renderBosses() {
     return true;
   });
 
-  if (f.bossesSort === 'deaths') filtered = [...filtered].sort((a, b) => b.totalDeaths - a.totalDeaths || a.regionOrder - b.regionOrder);
-  else if (f.bossesSort === 'fastest') filtered = [...filtered].sort((a, b) => (a.bestTimeMs ?? 9e9) - (b.bestTimeMs ?? 9e9));
+  if (f.bossesSort === 'deaths') filtered = filtered.toSorted((a, b) => b.totalDeaths - a.totalDeaths || a.regionOrder - b.regionOrder);
+  else if (f.bossesSort === 'fastest') filtered = filtered.toSorted((a, b) => (a.bestTimeMs ?? 9e9) - (b.bestTimeMs ?? 9e9));
 
   const toolbar = h(
     'div',
@@ -2413,8 +2413,8 @@ function renderArsenal() {
     return true;
   });
 
-  if (f.arsenalSort === 'level') filtered = [...filtered].sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
-  else if (f.arsenalSort === 'name') filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+  if (f.arsenalSort === 'level') filtered = filtered.toSorted((a, b) => b.level - a.level || a.name.localeCompare(b.name));
+  else if (f.arsenalSort === 'name') filtered = filtered.toSorted((a, b) => a.name.localeCompare(b.name));
 
   const catPills = h(
     'div',

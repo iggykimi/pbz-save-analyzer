@@ -6,7 +6,8 @@
   "license": "MIT",
   "scripts": {
     "build": "node build/pages.mjs",
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.*"
   },
   "keywords": [
     "phantom-blade-zero",
