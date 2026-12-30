@@ -1,4 +1,4 @@
-import { els, isEntityVisible, isRegionVisible, state, t, uiHooks } from './state.js';
+import { els, state, t, uiHooks } from './state.js';
 import { bannerImg, clearAndAppend, createSvgEl, h, pct, pillBtn, svgIcon } from './dom.js';
 
 const mapView = { scale: 1, tx: 0, ty: 0, regionId: null };

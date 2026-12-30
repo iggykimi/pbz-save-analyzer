@@ -1,6 +1,5 @@
-import { els, isEntityVisible, state, t, uiHooks } from './state.js';
-import { bannerImg, buildTable, clearAndAppend, formatDuration, formatMs, formatSaveDate, h, pct, slotLabel, svgIcon } from './dom.js';
-import { formatQuestBranchStatus } from './drawers.js';
+import { els, isRegionVisible, state, t, uiHooks } from './state.js';
+import { bannerImg, clearAndAppend, formatDuration, formatMs, formatSaveDate, h, pct, slotLabel, svgIcon } from './dom.js';
 
 export function buildCompletionRing(percent, label) {
   const radius = 44;

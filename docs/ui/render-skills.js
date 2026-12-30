@@ -1,4 +1,4 @@
-import { els, isEntityVisible, isRegionVisible, state, t, uiHooks } from './state.js';
+import { els, isEntityVisible, state, t, uiHooks } from './state.js';
 import { bannerImg, clearAndAppend, h, pct, pillBtn, svgIcon } from './dom.js';
 
 export function renderSkills() {
@@ -188,7 +188,7 @@ export function renderSkills() {
                     h(
                       'div',
                       { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:auto' },
-                      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => openCodexDetail({ ...fl, extra: t().codex.flowers, region: fl.mapName }, 'flowers') }, t().details),
+                      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => uiHooks.openCodexDetail({ ...fl, extra: t().codex.flowers, region: fl.mapName }, 'flowers') }, t().details),
                       fl.worldRegionId && slot.worldMap
                         ? h('button', { type: 'button', class: 'btn btn-crimson btn-sm', onClick: () => uiHooks.focusMapPin(fl.worldRegionId, fl.mapPinId) }, txt.showOnMap)
                         : null,

@@ -1,4 +1,4 @@
-import { state, t } from './state.js';
+import { els, state, t, uiHooks } from './state.js';
 
 export function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -62,7 +62,7 @@ export function clearAndAppend(container, ...nodes) {
   if (toolbar) {
     const tab = container.closest('[role=tabpanel]').id.slice(6);
     toolbar.append(h('button', {
-      class: 'btn btn-ghost reset-filters', type: 'button', onClick: () => openCategory(tab),
+      class: 'btn btn-ghost reset-filters', type: 'button', onClick: () => uiHooks.openCategory(tab),
     }, svgIcon('ico-refresh'), t().resetFilters));
   }
   if (editing) {

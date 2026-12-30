@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pbz-analyzer-1.0.0-r13';
+const CACHE_NAME = 'pbz-analyzer-1.0.0-r14';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,13 @@ const CORE_ASSETS = [
   './ui/render-summary.js',
   './ui/render-skills.js',
   './ui/render-map.js',
-  './ui/render-tabs.js',
+  './ui/render-bosses.js',
+  './ui/render-arsenal.js',
+  './ui/render-quests.js',
+  './ui/render-codex.js',
+  './ui/render-inventory.js',
+  './ui/render-achievements.js',
+  './ui/render-raw.js',
   './manifest.json',
   './lib/analyzer.js',
   './lib/i18n.js',

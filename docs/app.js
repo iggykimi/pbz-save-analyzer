@@ -1,7 +1,7 @@
-import { parseSaveArrayBuffer } from './lib/pbzs-browser.js';
+import { PBZS_BUILD_KEY_HEX, parseSaveArrayBuffer } from './lib/pbzs-browser.js';
 import { analyzeParsedSave, diffAnalyses } from './lib/analyzer.js';
 import { STORAGE_LANG, STORAGE_SPOILER, els, showError, state, t, uiHooks } from './ui/state.js';
-import { clearAndAppend, formatSaveDate, h, slotLabel } from './ui/dom.js';
+import { clearAndAppend, copyText, h, slotLabel } from './ui/dom.js';
 import {
   drawSearchHitRows,
   openAchievementDetail,
@@ -19,15 +19,13 @@ import {
 import { renderSummary } from './ui/render-summary.js';
 import { renderSkills } from './ui/render-skills.js';
 import { focusMapPin, renderMap } from './ui/render-map.js';
-import {
-  loadRawJson,
-  renderAchievements,
-  renderArsenal,
-  renderBosses,
-  renderCodex,
-  renderInventory,
-  renderQuests,
-} from './ui/render-tabs.js';
+import { renderBosses } from './ui/render-bosses.js';
+import { renderArsenal } from './ui/render-arsenal.js';
+import { renderQuests } from './ui/render-quests.js';
+import { renderCodex } from './ui/render-codex.js';
+import { renderInventory } from './ui/render-inventory.js';
+import { renderAchievements } from './ui/render-achievements.js';
+import { loadRawJson } from './ui/render-raw.js';
 
 Object.assign(uiHooks, {
   renderAll,
@@ -220,8 +218,10 @@ async function onCompareBaseChange(newBase) {
   }
   if (state.mode === 'local') {
     const params = new URLSearchParams({ target: state.currentFile, targetSlot: state.currentSlot || '', lang: state.lang });
-    if (newBase.startsWith('slot:')) params.set('base', state.currentFile), params.set('baseSlot', newBase.slice(5));
-    else if (newBase !== '__auto__') params.set('base', newBase);
+    if (newBase.startsWith('slot:')) {
+      params.set('base', state.currentFile);
+      params.set('baseSlot', newBase.slice(5));
+    } else if (newBase !== '__auto__') params.set('base', newBase);
     const res = await fetch(`/api/session-diff?${params.toString()}`);
     if (res.ok) state.sessionDiff = await res.json();
     renderSummary();
@@ -341,8 +341,10 @@ async function loadLocalFilesList() {
 async function fetchLocalExtras() {
   try {
     const params = new URLSearchParams({ target: state.currentFile, targetSlot: state.currentSlot || '', lang: state.lang });
-    if (state.compareBase.startsWith('slot:')) params.set('base', state.currentFile), params.set('baseSlot', state.compareBase.slice(5));
-    else if (state.compareBase !== '__auto__') params.set('base', state.compareBase);
+    if (state.compareBase.startsWith('slot:')) {
+      params.set('base', state.currentFile);
+      params.set('baseSlot', state.compareBase.slice(5));
+    } else if (state.compareBase !== '__auto__') params.set('base', state.compareBase);
     const res = await fetch(`/api/session-diff?${params.toString()}`);
     if (res.ok) state.sessionDiff = await res.json();
   } catch {

@@ -1,6 +1,6 @@
-import { PBZS_BUILD_KEY_HEX, validateKeyHex } from '../lib/pbzs-browser.js';
-import { STORAGE_KEY, STORAGE_SPOILER, els, isEntityVisible, state, t, uiHooks } from './state.js';
-import { bannerImg, clearAndAppend, copyText, enableDialogLightDismissFallback, fillRoundRect, formatDuration, formatMs, h, pct, searchText, svgIcon } from './dom.js';
+import { validateKeyHex } from '../lib/pbzs-browser.js';
+import { STORAGE_KEY, els, isEntityVisible, state, t, uiHooks } from './state.js';
+import { clearAndAppend, copyText, fillRoundRect, formatDuration, formatMs, formatSaveDate, h, searchText, slotLabel, svgIcon } from './dom.js';
 
 export function formatQuestBranchStatus(branchType) {
   const txt = t().quests;
@@ -136,7 +136,7 @@ export function openQuestDetail(q) {
           { class: 'action-strip' },
           h('strong', {}, `${t().summary.salvageInSlot}: ${slotLabel(q.salvageInfo.lastSalvageSlot.slotName)}`),
           h('span', { class: 'entity-sub' }, formatSaveDate(q.salvageInfo.lastSalvageSlot.dateTime)),
-          h('button', { type: 'button', class: 'btn btn-crimson btn-sm', onClick: () => { els.detailDialog.close(); switchToSlot(q.salvageInfo.lastSalvageSlot.slotName); } }, t().summary.jumpToSlot),
+          h('button', { type: 'button', class: 'btn btn-crimson btn-sm', onClick: () => { els.detailDialog.close(); uiHooks.switchToSlot(q.salvageInfo.lastSalvageSlot.slotName); } }, t().summary.jumpToSlot),
         )
       : null,
   );
@@ -230,7 +230,7 @@ export function openAchievementDetail(ach) {
           { class: 'action-strip' },
           h('strong', {}, `${txt.blockedAlert}: ${blk.displayName}`),
           blk.salvageSlot
-            ? h('button', { type: 'button', class: 'btn btn-crimson btn-sm', onClick: () => { els.detailDialog.close(); switchToSlot(blk.salvageSlot.slotName); } }, `${t().summary.salvageInSlot}: ${slotLabel(blk.salvageSlot.slotName)}`)
+            ? h('button', { type: 'button', class: 'btn btn-crimson btn-sm', onClick: () => { els.detailDialog.close(); uiHooks.switchToSlot(blk.salvageSlot.slotName); } }, `${t().summary.salvageInSlot}: ${slotLabel(blk.salvageSlot.slotName)}`)
             : null,
         ),
       );
