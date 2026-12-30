@@ -1,0 +1,555 @@
+{
+  "nodes": [
+    {
+      "id": "HeiShi1",
+      "row": "blackstone",
+      "col": 1,
+      "currency": "free",
+      "repeatable": false,
+      "en": { "name": "Fluid Form", "desc": "Enables Quick Pursuit after a Perfect Dodge, Red-Flash Counter, Parry, Guard Break, or enemy defeat." },
+      "es": { "name": "Forma Fluida", "desc": "Habilita Persecución Rápida tras esquiva perfecta, contraataque rojo, desvío, rotura de guardia o baja." }
+    },
+    {
+      "id": "HeiShi2",
+      "row": "blackstone",
+      "col": 2,
+      "currency": "blackstone",
+      "repeatable": false,
+      "en": { "name": "Boundless Capacity · Lv. 1", "desc": "Unlocks +1 Accessory slot." },
+      "es": { "name": "Capacidad Sin Límites · Nv. 1", "desc": "Desbloquea +1 ranura de accesorio." }
+    },
+    {
+      "id": "HeiShi3",
+      "row": "blackstone",
+      "col": 3,
+      "currency": "blackstone",
+      "repeatable": false,
+      "en": { "name": "Endless Renewal · Lv. 1", "desc": "Restores HP and Sha-Chi when performing Executions and Assassinations." },
+      "es": { "name": "Renovación Incesante · Nv. 1", "desc": "Recupera Vida y Sha-Chi al realizar ejecuciones y asesinatos." }
+    },
+    {
+      "id": "HeiShi4",
+      "row": "blackstone",
+      "col": 4,
+      "currency": "blackstone",
+      "repeatable": false,
+      "en": { "name": "Masterful Flow · Lv. 1", "desc": "Reduces weapon-switch cooldown." },
+      "es": { "name": "Flujo Magistral · Nv. 1", "desc": "Reduce el enfriamiento al cambiar de arma." }
+    },
+    {
+      "id": "HeiShi5",
+      "row": "blackstone",
+      "col": 5,
+      "currency": "blackstone",
+      "repeatable": false,
+      "en": { "name": "Redirect Force", "desc": "Restores Sha-Chi when executing a Perfect Dodge or stance parry." },
+      "es": { "name": "Redirigir Fuerza", "desc": "Restaura Sha-Chi al ejecutar esquivas perfectas o desvíos de postura." }
+    },
+    {
+      "id": "HeiShi6",
+      "row": "blackstone",
+      "col": 6,
+      "currency": "blackstone",
+      "repeatable": false,
+      "en": { "name": "Masterful Flow · Lv. 2", "desc": "Further reduces weapon-switch cooldown." },
+      "es": { "name": "Flujo Magistral · Nv. 2", "desc": "Reduce aún más el enfriamiento al cambiar de arma." }
+    },
+    {
+      "id": "HeiShi7",
+      "row": "blackstone",
+      "col": 7,
+      "currency": "blackstone",
+      "repeatable": false,
+      "en": { "name": "All or Nothing", "desc": "Heavy attacks consume any remaining Sha-Chi to unleash an enhanced strike even below threshold." },
+      "es": { "name": "Todo o Nada", "desc": "Los ataques pesados consumen el Sha-Chi restante para desatar un golpe potenciado incluso sin carga completa." }
+    },
+    {
+      "id": "HeiShi8",
+      "row": "blackstone",
+      "col": 8,
+      "currency": "blackstone",
+      "repeatable": true,
+      "en": { "name": "Keen Edge", "desc": "Repeatable growth node. Permanently increases Attack and Guard Break per level." },
+      "es": { "name": "Filo Afilado", "desc": "Nodo repetible de mejora. Aumenta permanentemente el Ataque y la Rotura de Guardia por nivel." }
+    },
+    {
+      "id": "ShaChiHuPo1",
+      "row": "amber",
+      "col": 1,
+      "currency": "amber",
+      "repeatable": false,
+      "en": { "name": "Steady Composure", "desc": "Improves defensive composure and Sha-Chi stability." },
+      "es": { "name": "Templanza Firme", "desc": "Mejora la estabilidad defensiva y el control de Sha-Chi." }
+    },
+    {
+      "id": "ShaChiHuPo2",
+      "row": "amber",
+      "col": 2,
+      "currency": "amber",
+      "repeatable": false,
+      "en": { "name": "Flowing Chi", "desc": "Certain Phantom Edges counter ranged Red-Flash attacks or punish guard-broken foes under 50% HP without spending Remnant Spark." },
+      "es": { "name": "Chi Fluido", "desc": "Ciertos Phantom Edges contraatacan ataques rojos a distancia o rematan enemigos con guardia rota (<50% Vida) sin gastar Chispa." }
+    },
+    {
+      "id": "ShaChiHuPo3",
+      "row": "amber",
+      "col": 3,
+      "currency": "amber",
+      "repeatable": false,
+      "en": { "name": "Endless Renewal · Lv. 2", "desc": "Grants greater HP and Sha-Chi recovery on Executions and Assassinations." },
+      "es": { "name": "Renovación Incesante · Nv. 2", "desc": "Mayor recuperación de Vida y Sha-Chi en ejecuciones y asesinatos." }
+    },
+    {
+      "id": "ShaChiHuPo4",
+      "row": "amber",
+      "col": 4,
+      "currency": "amber",
+      "repeatable": false,
+      "en": { "name": "Still Depths · Lv. 1", "desc": "Raises maximum Remnant Spark capacity." },
+      "es": { "name": "Aguas Profundas · Nv. 1", "desc": "Aumenta la capacidad máxima de Chispa Residual." }
+    },
+    {
+      "id": "ShaChiHuPo5",
+      "row": "amber",
+      "col": 5,
+      "currency": "amber",
+      "repeatable": false,
+      "en": { "name": "Boundless Capacity · Lv. 2", "desc": "Unlocks +1 Accessory slot." },
+      "es": { "name": "Capacidad Sin Límites · Nv. 2", "desc": "Desbloquea +1 ranura de accesorio." }
+    },
+    {
+      "id": "ShaChiHuPo6",
+      "row": "amber",
+      "col": 6,
+      "currency": "amber",
+      "repeatable": false,
+      "en": { "name": "Still Depths · Lv. 2", "desc": "Further raises maximum Remnant Spark capacity." },
+      "es": { "name": "Aguas Profundas · Nv. 2", "desc": "Aumenta aún más la capacidad máxima de Chispa Residual." }
+    },
+    {
+      "id": "ShaChiHuPo7",
+      "row": "amber",
+      "col": 7,
+      "currency": "amber",
+      "repeatable": false,
+      "en": { "name": "Shadowless Form", "desc": "15% chance Phantom Edge skills consume no Remnant Spark." },
+      "es": { "name": "Forma Sin Sombra", "desc": "15 % de probabilidad de usar un Phantom Edge sin consumir Chispa Residual." }
+    },
+    {
+      "id": "ShaChiHuPo8",
+      "row": "amber",
+      "col": 8,
+      "currency": "amber",
+      "repeatable": true,
+      "en": { "name": "Focused Mind", "desc": "Repeatable growth node. Permanently increases Maximum Sha-Chi per level." },
+      "es": { "name": "Mente Enfocada", "desc": "Nodo repetible de mejora. Aumenta permanentemente el Sha-Chi máximo por nivel." }
+    },
+    {
+      "id": "MemoryFlower1",
+      "row": "flower",
+      "col": 1,
+      "currency": "flower",
+      "repeatable": false,
+      "en": { "name": "Healing Art", "desc": "Enhances healing efficiency from your Medicinal Gourd." },
+      "es": { "name": "Arte Curativo", "desc": "Mejora la eficacia curativa de tu Calabaza Medicinal." }
+    },
+    {
+      "id": "MemoryFlower2",
+      "row": "flower",
+      "col": 2,
+      "currency": "flower",
+      "repeatable": false,
+      "en": { "name": "Thousand-Mile Stride", "desc": "Enters high-speed sprint after running continuously for 2 seconds." },
+      "es": { "name": "Paso de Mil Millas", "desc": "Activa un esprint veloz tras correr durante 2 segundos seguidos." }
+    },
+    {
+      "id": "MemoryFlower3",
+      "row": "flower",
+      "col": 3,
+      "currency": "flower",
+      "repeatable": false,
+      "en": { "name": "Blood Remedy", "desc": "Strengthens recovery and survivability during prolonged fights." },
+      "es": { "name": "Remedio de Sangre", "desc": "Refuerza la recuperación y supervivencia en combates largos." }
+    },
+    {
+      "id": "MemoryFlower4",
+      "row": "flower",
+      "col": 4,
+      "currency": "flower",
+      "repeatable": false,
+      "en": { "name": "Ascendance · Lv. 1", "desc": "Raises maximum Sha-Chi Essence capacity." },
+      "es": { "name": "Ascensión · Nv. 1", "desc": "Aumenta la capacidad máxima de Esencia Sha-Chi." }
+    },
+    {
+      "id": "MemoryFlower5",
+      "row": "flower",
+      "col": 5,
+      "currency": "flower",
+      "repeatable": false,
+      "en": { "name": "Unyielding Will", "desc": "Retain accumulated Sha-Chi Essence even after dying." },
+      "es": { "name": "Voluntad Inquebrantable", "desc": "Conservas la Esencia Sha-Chi acumulada incluso al morir." }
+    },
+    {
+      "id": "MemoryFlower6",
+      "row": "flower",
+      "col": 6,
+      "currency": "flower",
+      "repeatable": false,
+      "en": { "name": "Ascendance · Lv. 2", "desc": "Further raises maximum Sha-Chi Essence capacity." },
+      "es": { "name": "Ascensión · Nv. 2", "desc": "Aumenta aún más la capacidad máxima de Esencia Sha-Chi." }
+    },
+    {
+      "id": "MemoryFlower7",
+      "row": "flower",
+      "col": 7,
+      "currency": "flower",
+      "repeatable": false,
+      "en": { "name": "Boundless Capacity · Lv. 4", "desc": "Unlocks +1 Accessory slot." },
+      "es": { "name": "Capacidad Sin Límites · Nv. 4", "desc": "Desbloquea +1 ranura de accesorio." }
+    },
+    {
+      "id": "MemoryFlower8",
+      "row": "flower",
+      "col": 8,
+      "currency": "flower",
+      "repeatable": true,
+      "en": { "name": "Fortified Body", "desc": "Repeatable growth node. Permanently increases Maximum HP per level." },
+      "es": { "name": "Cuerpo Fortalecido", "desc": "Nodo repetible de mejora. Aumenta permanentemente la Vida Máxima por nivel." }
+    },
+    {
+      "id": "TopRongShuZhiXin1",
+      "row": "banyanTop",
+      "col": 1,
+      "currency": "banyan",
+      "repeatable": false,
+      "en": { "name": "Flow Like Water", "desc": "Blocking and dodging no longer interrupt your active combo chain." },
+      "es": { "name": "Fluir Como el Agua", "desc": "Bloquear y esquivar ya no interrumpen tu combo activo." }
+    },
+    {
+      "id": "TopRongShuZhiXin2",
+      "row": "banyanTop",
+      "col": 2,
+      "currency": "banyan",
+      "repeatable": false,
+      "en": { "name": "Opening Strike", "desc": "Replaces the standard weapon-switch transition with a special strike." },
+      "es": { "name": "Golpe de Apertura", "desc": "Sustituye la transición estándar al cambiar de arma por un ataque especial." }
+    },
+    {
+      "id": "TopRongShuZhiXin3",
+      "row": "banyanTop",
+      "col": 3,
+      "currency": "banyan",
+      "repeatable": false,
+      "en": { "name": "Flash Step", "desc": "Enhanced evasive dash and mobility maneuver." },
+      "es": { "name": "Paso Relámpago", "desc": "Esquiva y maniobra de movilidad mejorada." }
+    },
+    {
+      "id": "TopRongShuZhiXin4",
+      "row": "banyanTop",
+      "col": 4,
+      "currency": "banyan",
+      "repeatable": false,
+      "en": { "name": "Boundless Capacity · Lv. 3", "desc": "Unlocks +1 Accessory slot." },
+      "es": { "name": "Capacidad Sin Límites · Nv. 3", "desc": "Desbloquea +1 ranura de accesorio." }
+    },
+    {
+      "id": "BottomRongShuZhiXin1",
+      "row": "banyanBottom",
+      "col": 1,
+      "currency": "banyan",
+      "repeatable": false,
+      "en": { "name": "Still Mind", "desc": "Grants brief invincibility frames during Power Surge." },
+      "es": { "name": "Mente Serena", "desc": "Otorga breves fotogramas de invencibilidad durante Oleada de Poder." }
+    },
+    {
+      "id": "BottomRongShuZhiXin2",
+      "row": "banyanBottom",
+      "col": 2,
+      "currency": "banyan",
+      "repeatable": false,
+      "en": { "name": "Quick Remedy", "desc": "Speeds up medicine consumption and recovery." },
+      "es": { "name": "Remedio Rápido", "desc": "Acelera el uso y recuperación de medicinas." }
+    },
+    {
+      "id": "BottomRongShuZhiXin3",
+      "row": "banyanBottom",
+      "col": 3,
+      "currency": "banyan",
+      "repeatable": false,
+      "en": { "name": "Cicada's Escape", "desc": "Emergency evasion and survival escape technique." },
+      "es": { "name": "Escape de la Cigarra", "desc": "Técnica de escape y supervivencia de emergencia." }
+    },
+    {
+      "id": "BottomRongShuZhiXin4",
+      "row": "banyanBottom",
+      "col": 4,
+      "currency": "banyan",
+      "repeatable": false,
+      "en": { "name": "Against All Odds", "desc": "Prevents a fatal blow once per battle (leaves HP at 10%)." },
+      "es": { "name": "Contra Todo Pronóstico", "desc": "Evita un golpe mortal una vez por combate (te deja al 10 % de Vida)." }
+    }
+  ],
+  "banyanTrees": [
+    {
+      "id": "banyan_forest",
+      "taskIndex": 0,
+      "mapId": "FuJiZhiLin",
+      "worldRegionId": "252",
+      "pinId": "c-banyan-912501",
+      "en": {
+        "name": "Crimson Forest Banyan",
+        "bell": "Parting Mists Bell",
+        "hint": "Drop down toward the shallow water just south of the Parting Mists Bell to reach the human-faced tree."
+      },
+      "es": {
+        "name": "Baniano del Bosque Carmesí",
+        "bell": "Campana Nieblas que se Separan",
+        "hint": "Baja hacia el agua poco profunda al sur de la campana Nieblas que se Separan para encontrar el árbol con rostro."
+      }
+    },
+    {
+      "id": "banyan_mandate",
+      "taskIndex": 1,
+      "mapId": "ZhengDaoDaYing",
+      "worldRegionId": "255",
+      "pinId": "c-banyan-912961",
+      "en": {
+        "name": "Mandate Encampment Banyan",
+        "bell": "Sunset Path",
+        "hint": "Near the entrance of Mandate Encampment along the Sunset Path."
+      },
+      "es": {
+        "name": "Baniano del Campamento del Mandato",
+        "bell": "Senda del Ocaso",
+        "hint": "Cerca de la entrada del Campamento del Mandato, en la zona de la Senda del Ocaso."
+      }
+    },
+    {
+      "id": "banyan_pangzhen",
+      "taskIndex": 2,
+      "mapId": "PangZhen",
+      "worldRegionId": "254",
+      "pinId": "c-pz-banyan",
+      "en": {
+        "name": "Pangzhen Banyan",
+        "bell": "Lion Dance Hall",
+        "hint": "Outside the Lion Dance Hall in northwest Pangzhen, past the You Loong arena."
+      },
+      "es": {
+        "name": "Baniano de Pangzhen",
+        "bell": "Salón de la Danza del León",
+        "hint": "Fuera del Salón de la Danza del León al noroeste de Pangzhen, tras la arena de You Loong."
+      }
+    },
+    {
+      "id": "banyan_meigu",
+      "taskIndex": 3,
+      "mapId": "MeiGuHu",
+      "worldRegionId": "256",
+      "pinId": "c-banyan-913219",
+      "en": {
+        "name": "Meigu Lake Banyan",
+        "bell": "Banyan Island",
+        "hint": "On the central Banyan island out in Meigu Lake."
+      },
+      "es": {
+        "name": "Baniano del Lago Meigu",
+        "bell": "Isla del Baniano",
+        "hint": "En la isla central del Baniano en pleno Lago Meigu."
+      }
+    },
+    {
+      "id": "banyan_prison",
+      "taskIndex": 4,
+      "mapId": "DengDingShanDao",
+      "worldRegionId": "257",
+      "pinId": "c-banyan-913731",
+      "en": {
+        "name": "Mountain of Imprisonment Banyan",
+        "bell": "Shrine Outer Gate Bell",
+        "hint": "Right ahead of the Shrine Outer Gate Bell deep in Mountain of Imprisonment."
+      },
+      "es": {
+        "name": "Baniano de la Montaña de la Prisión",
+        "bell": "Campana Puerta Exterior del Santuario",
+        "hint": "Justo delante de la campana Puerta Exterior del Santuario en lo profundo de la Montaña de la Prisión."
+      }
+    }
+  ],
+  "zhangHideouts": [
+    {
+      "id": "den_forest",
+      "taskIndex": 0,
+      "mapId": "FuJiZhiLin",
+      "worldRegionId": "252",
+      "pinId": "c-zhang-dens-912375",
+      "shopTag": "fjzl",
+      "en": {
+        "name": "Crimson Forest Hideout",
+        "hint": "Enter the cave from the Hanging Cage Path, free Quick Hand Zhang, and find the hideout near the bandit camp."
+      },
+      "es": {
+        "name": "Guarida del Bosque Carmesí",
+        "hint": "Entra en la cueva desde el Camino de la Jaula Colgante, libera a Manos Rápidas Zhang y busca junto al campamento."
+      }
+    },
+    {
+      "id": "den_lu",
+      "taskIndex": 1,
+      "mapId": "LuJiaCun",
+      "worldRegionId": "253",
+      "pinId": "c-zhang-dens-912657",
+      "shopTag": "ljc",
+      "en": {
+        "name": "Village of Lu Hideout",
+        "hint": "Hidden cellar / safe room inside Village of Lu (unlocks his next shop stock)."
+      },
+      "es": {
+        "name": "Guarida de la Aldea de Lu",
+        "hint": "Sótano oculto dentro de la Aldea de Lu (desbloquea nuevo stock en su tienda)."
+      }
+    },
+    {
+      "id": "den_pangzhen",
+      "taskIndex": 2,
+      "mapId": "HouJie",
+      "worldRegionId": "254",
+      "pinId": "c-pz-den",
+      "shopTag": "pz",
+      "en": {
+        "name": "Pangzhen Backstreets Hideout",
+        "hint": "Underground passage beneath a house in Pangzhen Backstreets."
+      },
+      "es": {
+        "name": "Guarida de Callejones Traseros",
+        "hint": "Pasaje subterráneo bajo una casa en los Callejones Traseros de Pangzhen."
+      }
+    },
+    {
+      "id": "den_meigu",
+      "taskIndex": 3,
+      "mapId": "MeiGuHu",
+      "worldRegionId": "256",
+      "pinId": "c-zhang-dens-913221",
+      "shopTag": "mgh",
+      "en": {
+        "name": "Meigu Village Hideout",
+        "hint": "On the western island of Meigu Village across the lake."
+      },
+      "es": {
+        "name": "Guarida de la Aldea de Meigu",
+        "hint": "En la isla occidental de la Aldea de Meigu cruzando el lago."
+      }
+    },
+    {
+      "id": "den_dreamplay",
+      "taskIndex": 4,
+      "mapId": "XiMeng",
+      "worldRegionId": "254",
+      "pinId": "c-xm-den",
+      "shopTag": "xm",
+      "en": {
+        "name": "Dreamplay Manor Hideout",
+        "hint": "Inside the house behind the Bamboo Shadow Path in Dreamplay Manor."
+      },
+      "es": {
+        "name": "Guarida de la Mansión de los Sueños",
+        "hint": "En la casa tras la Senda de la Sombra de Bambú en la Mansión de los Sueños."
+      }
+    }
+  ],
+  "flowerHints": {
+    "FA_0503": {
+      "en": "I. Lovers' Reunion: Defeat the female puppet standing in the shallow village stream near the Well of the Three Puppets.",
+      "es": "I. Reencuentro de amantes: Derrota a la marioneta femenina en el arroyo poco profundo cerca del Pozo de las Tres Marionetas."
+    },
+    "FA_0603": {
+      "en": "IV. Wondrous Art: Inside the dark hall of the courtyard building near the Pond of Fading Song (accessible via zipline from narrow residences).",
+      "es": "IV. Arte prodigioso: En la sala oscura del patio cerca del Estanque de la Canción Desvanecida (por tirolina desde las viviendas estrechas)."
+    },
+    "FA_1300": {
+      "en": "I. Pangzhen (Huang Manor upper bedroom via Shopkeeper Niu's key). II. Kindred Branches: Found later while exploring Meigu Lake.",
+      "es": "I. Pangzhen (dormitorio superior de la Mansión Huang con llave del Tendero Niu). II. Ramas afines: Explorando el Lago Meigu."
+    },
+    "FA_0301": {
+      "en": "I. Wooden house on Sunset Path. II. Beside Mass Grave Bell. III. Master: On a cliffside wooden platform just past the Mass Grave.",
+      "es": "I. Casa de madera en Senda del Ocaso. II. Junto a la campana Fosa Común. III. Maestro: Plataforma de madera al borde del acantilado tras la Fosa Común."
+    },
+    "FA_0303": {
+      "en": "I. The Hunt: Mass Grave area of Mandate Valley near the Corpse-Eating Xue encounter. II. Mandate Encampment Outer Gate Bell.",
+      "es": "I. La cacería: Zona de Fosa Común del Valle del Mandato cerca de Xiao Xue. II. Campana Puerta Exterior del Campamento."
+    },
+    "FA_0310": {
+      "en": "Both petals drop in the Three Towers arena when Red and the Chief Disciple are defeated together (spare Red earlier at the Dovecote).",
+      "es": "Ambos pétalos caen en la arena de las Tres Torres si derrotas a Red y al Discípulo Mayor juntos (perdona a Red antes en el Palomar)."
+    },
+    "FA_1802": {
+      "en": "Inside Phantom Illusionist Ruins (4 Acolyte Masks). III. Into the Depths: Snowy dead-end path past the tent near the 4th Ruins Bell.",
+      "es": "Dentro de las Ruinas del Ilusionista (4 Máscaras de Acólita). III. Hacia las profundidades: Sendero nevado sin salida tras la tienda junto a la 4ª campana."
+    },
+    "F_13020": {
+      "en": "Single-pickup Memory Flower located in the Meigu Ruins / Old Man Gen's storyline area.",
+      "es": "Flor de Memoria única ubicada en la zona de las Ruinas de Meigu ligada al Anciano Gen."
+    },
+    "FA_0300": {
+      "en": "White Flower (6 petals) scattered around the Mandate Encampment & Seven-Stars Sword Array.",
+      "es": "Flor Blanca (6 pétalos) repartida por el Campamento del Mandato y la Formación de las Siete Estrellas."
+    },
+    "FA_0205": {
+      "en": "White Flower (6 petals) in Crimson Forest / Mirrorwood; completing it helps during the Mirrorwood encounter.",
+      "es": "Flor Blanca (6 pétalos) en el Bosque Carmesí / Bosque Espejado; completarla activa ayuda en el combate del bosque."
+    },
+    "FA_7000": {
+      "en": "White Flower (6 petals) spread across Mountain of Imprisonment: outer camp, cage path, Huangxing platform, and shrine.",
+      "es": "Flor Blanca (6 pétalos) repartida por la Montaña de la Prisión: campamento exterior, senda de jaulas, plataforma y santuario."
+    },
+    "FA_0600": {
+      "en": "Southwest slums rooftop behind vines (requires Flaming Mane) and hidden cellar via Backstreet Cellar Crank.",
+      "es": "Tejado del suroeste tras enredaderas (requiere Melena Ígnea) y sótano oculto con la Manivela de Callejones Traseros."
+    },
+    "FA_0501": {
+      "en": "White Flower (6 petals) across Village of Lu: Old Man Gen's hideout, Well of Three Puppets, Covered Bridge, and Temple of Blue Fireflies.",
+      "es": "Flor Blanca (6 pétalos) por Aldea de Lu: escondite del Anciano Gen, Pozo de Tres Marionetas, Puente Cubierto y Templo de Luciérnagas."
+    },
+    "FA_0201": {
+      "en": "Two petals along the main path leading toward the Threadbound Great Tree Bell in Crimson Forest.",
+      "es": "Dos pétalos en el camino principal hacia la campana del Gran Árbol Atado en el Bosque Carmesí."
+    },
+    "FA_0206": {
+      "en": "First petal by a stone wall before Stone Hand Iron Fever's arena; second appears after defeating him.",
+      "es": "Primer pétalo junto al muro de piedra antes de la arena de Tie Kuang; el segundo aparece al derrotarlo."
+    },
+    "F_02001": {
+      "en": "Single-pickup Memory Flower right at the foot of Inanis' Crane Bell entering Crimson Forest.",
+      "es": "Flor de Memoria única al pie de la campana de grulla de Inanis al entrar en el Bosque Carmesí."
+    },
+    "FA_0502": {
+      "en": "Between The Lady Grounds and Smuggler's Treasure Cellar bells, and by the sealed passage to Pangzhen.",
+      "es": "Entre las campanas de los Terrenos de la Dama y la Bodega del Contrabandista, y junto al paso sellado a Pangzhen."
+    },
+    "FA_0505": {
+      "en": "Near Master Bi Yuan's arena, past Master Bi Hai, and beside He Guang's body in Village of Lu.",
+      "es": "Cerca de la arena de Bi Yuan, tras Bi Hai y junto al cuerpo de He Guang en la Aldea de Lu."
+    },
+    "FA_0602": {
+      "en": "Two petals tied to Bai Xue'er's questline in the Backstreets.",
+      "es": "Dos pétalos ligados a la misión de Bai Xue'er en Callejones Traseros."
+    },
+    "FA_1201": {
+      "en": "Four petals around the Blackwater Crew docks and lakeside huts in Meigu Lake.",
+      "es": "Cuatro pétalos en los muelles y chozas de la Banda Baihe en el Lago Meigu."
+    },
+    "FA_1200": {
+      "en": "Six petals across Dreamplay Manor and related story shards.",
+      "es": "Seis pétalos repartidos entre la Mansión de los Sueños y fragmentos ligados a la historia."
+    },
+    "FA_1800": {
+      "en": "Six petals found while ascending Soulrend Cliff toward the finale.",
+      "es": "Seis pétalos recogidos durante el ascenso al Acantilado Desgarrador rumbo al final."
+    },
+    "FA_1301": {
+      "en": "Three petals found along Soulrend Cliff / Mount Soulrend main route.",
+      "es": "Tres pétalos en la ruta principal del Acantilado / Monte Desgarrador."
+    }
+  }
+}

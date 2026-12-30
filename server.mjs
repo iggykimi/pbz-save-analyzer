@@ -25,6 +25,8 @@ function loadCatalogs() {
     codexMaps: read('codexMaps.json'),
     translations: read('translations.json'),
     achievements: read('achievements.json'),
+    skills: read('skills.json'),
+    worldMap: read('worldMap.json'),
   };
 }
 
@@ -96,6 +98,8 @@ const MIME_TYPES = {
   '.wasm': 'application/wasm',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml',
 };
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pbz-analyzer-1.0.0-r10';
+const CACHE_NAME = 'pbz-analyzer-1.0.0-r11';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -47,6 +47,8 @@ const CORE_ASSETS = [
   './catalogs/codexBooks.json',
   './catalogs/codexMemories.json',
   './catalogs/codexMaps.json',
+  './catalogs/skills.json',
+  './catalogs/worldMap.json',
 ];
 
 const IMMUTABLE_EXT_RE = /\.(wasm|png|jpe?g|webp|woff2?)$/i;

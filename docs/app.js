@@ -62,6 +62,13 @@ const state = {
     achStatus: 'all',
     achCategory: 'all',
     achSearch: '',
+    skillsFlowerFilter: 'easy',
+    skillsFlowersVisitedOnly: true,
+    skillsLockFilter: 'locked',
+    mapRegion: null,
+    mapPendingOnly: true,
+    mapCategory: 'all',
+    mapSelectedPinId: null,
     rawSlot: null,
     rawKey: 'PBZGameSystem',
     rawSearch: '',
@@ -100,6 +107,8 @@ const els = {
   settingsDialog: document.getElementById('settings-dialog'),
   settingsBody: document.getElementById('settings-body'),
   summary: document.getElementById('summary-content'),
+  skills: document.getElementById('skills-content'),
+  map: document.getElementById('map-content'),
   bosses: document.getElementById('bosses-content'),
   arsenal: document.getElementById('arsenal-content'),
   quests: document.getElementById('quests-content'),
@@ -557,25 +566,49 @@ function openCodexDetail(entry, kind) {
   const txt = t().codex;
   let extraSection = null;
   const children = kind === 'flowers' ? entry.childPetals : (kind === 'books' ? entry.childPages : null);
+  const flowerMeta = kind === 'flowers' && state.analysis?.slot?.growth?.flowerDetails
+    ? state.analysis.slot.growth.flowerDetails.find((fd) => fd.id === entry.id)
+    : null;
+  const blocks = [];
+  if (flowerMeta?.hint) {
+    blocks.push(h('div', { class: 'action-strip is-clean' }, h('strong', { style: 'font-size:13.5px' }, txt.hintLabel), h('span', { style: 'font-size:13.5px;color:var(--text-muted)' }, flowerMeta.hint)));
+  }
   if (children && children.length > 0) {
-    extraSection = h(
-      'div',
-      { style: 'display:flex;flex-direction:column;gap:8px' },
-      h('strong', { style: 'font-size:14px' }, kind === 'flowers' ? t().drawer.petalsList : t().drawer.pagesList),
+    blocks.push(
       h(
         'div',
-        { class: 'checklist-list' },
-        children.map((c) => {
-          const vis = isEntityVisible(c, `codex:${kind === 'flowers' ? 'petals' : 'pages'}:${c.id}`);
-          return h(
-            'div',
-            { class: 'checklist-row' },
-            h('span', { class: !vis ? 'masked-label' : '' }, vis ? c.name : txt.hiddenEntry),
-            c.owned ? h('span', { class: 'badge badge-jade' }, '✓') : h('span', { class: 'badge badge-muted' }, '—'),
-          );
-        }),
+        { style: 'display:flex;flex-direction:column;gap:8px' },
+        h('strong', { style: 'font-size:14px' }, kind === 'flowers' ? t().drawer.petalsList : t().drawer.pagesList),
+        h(
+          'div',
+          { class: 'checklist-list' },
+          children.map((c) => {
+            const vis = isEntityVisible(c, `codex:${kind === 'flowers' ? 'petals' : 'pages'}:${c.id}`);
+            return h(
+              'div',
+              { class: 'checklist-row' },
+              h('span', { class: !vis ? 'masked-label' : '' }, vis ? c.name : txt.hiddenEntry),
+              c.owned ? h('span', { class: 'badge badge-jade' }, '✓') : h('span', { class: 'badge badge-muted' }, '—'),
+            );
+          }),
+        ),
       ),
     );
+  }
+  if (flowerMeta?.worldRegionId && state.analysis?.slot?.worldMap) {
+    blocks.push(
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', style: 'align-self:flex-start', onClick: () => { els.detailDialog.close(); focusMapPin(flowerMeta.worldRegionId, flowerMeta.mapPinId); } }, t().skills.showOnMap),
+    );
+  }
+  if (blocks.length) extraSection = h('div', { style: 'display:flex;flex-direction:column;gap:12px' }, blocks);
+
+  const specs = [
+    [t().drawer.regionLabel, entry.region],
+    [t().bosses.status, entry.owned ? txt.owned : txt.missing],
+  ];
+  if (flowerMeta) {
+    specs.push([t().skills.maxHpBonus, `+${flowerMeta.hpBonusPct}%`]);
+    specs.push([txt.flowers, flowerMeta.isWhiteFlower ? txt.whiteBadge : txt.blueBadge]);
   }
 
   openDetailDrawer({
@@ -583,10 +616,7 @@ function openCodexDetail(entry, kind) {
     title: entry.name,
     wikiQuery: entry.name,
     internalId: entry.id,
-    specs: [
-      [t().drawer.regionLabel, entry.region],
-      [t().bosses.status, entry.owned ? txt.owned : txt.missing],
-    ],
+    specs,
     extraSection,
   });
 }
@@ -749,6 +779,20 @@ function renderQuickSearchResults(query) {
     if (!achVis) continue;
     if (searchText(`${a.name} ${a.desc} ${a.id}`).includes(q)) {
       hits.push({ label: a.name, meta: `${t().tabs.achievements} · ${a.unlocked ? t().achievements.unlockedBadge : t().achievements.lockedBadge}`, onPick: () => { els.searchDialog.close(); openAchievementDetail(a); } });
+    }
+  }
+  if (slot.growth?.rows) {
+    for (const nodes of Object.values(slot.growth.rows)) {
+      for (const n of nodes) {
+        if (searchText(`${n.name} ${n.desc} ${n.id}`).includes(q)) {
+          hits.push({ label: n.name, meta: `${t().tabs.skills} · ${n.unlocked ? t().skills.nodeUnlocked : t().skills.nodeLocked}`, onPick: () => { els.searchDialog.close(); openSkillNodeDetail(n); } });
+        }
+      }
+    }
+    for (const tr of slot.growth.resources?.banyan?.trees || []) {
+      if (searchText(`${tr.name} ${tr.mapName} ${tr.bell}`).includes(q)) {
+        hits.push({ label: tr.name, meta: `${t().skills.banyanTreesHead} · ${tr.done ? t().skills.doneBadge : t().skills.pendingBadge}`, onPick: () => { els.searchDialog.close(); focusMapPin(tr.worldRegionId, tr.pinId); } });
+      }
     }
   }
 
@@ -1308,7 +1352,780 @@ function renderSummary() {
       );
     })),
   );
-  clearAndAppend(els.summary, hero, regretStrip, categories, highlightsSection, loadoutSection, compareSection, cleanupSection, journeySection);
+  const growth = slot.growth;
+  let growthStrip = null;
+  if (growth) {
+    const bs = growth.resources.blackstone;
+    const am = growth.resources.amber;
+    const bn = growth.resources.banyan;
+    const fl = growth.resources.flowers;
+    const openableCount = slot.worldLocks?.canOpenNowCount || 0;
+    const awayText = (n) => (n === 1 ? txt.shardsAwayOne : txt.shardsAwayMany.replace('{n}', String(n)));
+    growthStrip = h(
+      'section',
+      { class: 'growth-shortcut-strip' },
+      h(
+        'div',
+        { class: 'growth-shortcut-badges' },
+        h('strong', { style: 'font-size:14px' }, txt.growthTitle),
+        bs.shardsToNext > 0 && bs.shardsToNext <= 2
+          ? h('span', { class: 'badge badge-gold num' }, `${t().skills.blackstoneTitle}: ${awayText(bs.shardsToNext)}`)
+          : null,
+        am.shardsToNext > 0 && am.shardsToNext <= 2
+          ? h('span', { class: 'badge badge-gold num' }, `${t().skills.amberTitle}: ${awayText(am.shardsToNext)}`)
+          : null,
+        h('span', { class: 'badge badge-muted num' }, `${txt.banyanHeartsShort}: ${bn.heartsCollected}/${bn.heartsTotal}`),
+        fl.easyCountVisited > 0
+          ? h('span', { class: 'badge flower-badge-blue num' }, `${txt.easyFlowersLabel}: ${fl.easyCountVisited}`)
+          : null,
+        openableCount > 0
+          ? h('span', { class: 'badge badge-jade num' }, `${txt.openableLocksLabel}: ${openableCount}`)
+          : null,
+      ),
+      h(
+        'div',
+        { class: 'growth-shortcut-actions' },
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => activateTab('skills', true) }, txt.openSkills),
+        slot.worldMap ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => activateTab('map', true) }, txt.openMap) : null,
+      ),
+    );
+  }
+  clearAndAppend(els.summary, hero, regretStrip, growthStrip, categories, highlightsSection, loadoutSection, compareSection, cleanupSection, journeySection);
+}
+
+// --- Skills & Growth Tab ---
+const mapView = { scale: 1, tx: 0, ty: 0, regionId: null };
+
+function focusMapPin(worldRegionId, pinId = null) {
+  if (!state.analysis?.slot?.worldMap) return;
+  if (worldRegionId) {
+    state.filters.mapRegion = String(worldRegionId);
+    if (mapView.regionId !== String(worldRegionId)) {
+      mapView.regionId = String(worldRegionId);
+      mapView.scale = 1;
+      mapView.tx = 0;
+      mapView.ty = 0;
+    }
+  }
+  state.filters.mapSelectedPinId = pinId || null;
+  if (pinId) {
+    const pin = state.analysis.slot.worldMap.pins.find((p) => p.id === pinId);
+    if (pin && pin.completed) state.filters.mapPendingOnly = false;
+    if (pin && state.filters.mapCategory !== 'all' && state.filters.mapCategory !== pin.category) {
+      state.filters.mapCategory = 'all';
+    }
+  }
+  renderMap();
+  activateTab('map', true);
+}
+
+function openSkillNodeDetail(node) {
+  const txt = t().skills;
+  const currencyLabel = {
+    free: txt.nodeFree,
+    blackstone: txt.blackstoneTitle,
+    amber: txt.amberTitle,
+    flower: txt.flowersTitle,
+    banyan: txt.banyanTitle,
+  }[node.currency] || node.currency;
+
+  const statusText = node.unlocked
+    ? (node.repeatable ? `${txt.nodeUnlocked} (${t().levelShort} ${node.level})` : txt.nodeUnlocked)
+    : (node.isNext ? txt.nodeNext : txt.nodeLocked);
+
+  openDetailDrawer({
+    kicker: `${txt.treeTitle} · ${currencyLabel}`,
+    title: node.name,
+    wikiQuery: node.name,
+    internalId: node.id,
+    summaryStats: [
+      [t().bosses.status, statusText, node.unlocked ? 'is-jade' : (node.isNext ? 'is-gold' : '')],
+      [t().arsenal.level, String(node.level), node.unlocked ? 'is-jade' : ''],
+    ],
+    specs: [
+      [t().drawer.regionLabel, currencyLabel],
+      [txt.nodeRepeatable, node.repeatable ? '✓' : '—'],
+      [t().bosses.status, node.desc],
+    ],
+  });
+}
+
+function renderSkills() {
+  const txt = t().skills;
+  const slot = state.analysis?.slot;
+  const growth = slot?.growth;
+  if (!growth) return;
+  const f = state.filters;
+  const { blackstone, amber, banyan, flowers } = growth.resources;
+
+  const banner = h(
+    'section',
+    { class: 'section-banner' },
+    bannerImg('arsenal', '55% 38%'),
+    h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
+    h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${growth.unlockedNodesCount} / ${growth.totalNodesCount}`), h('span', { class: 'section-banner-lbl' }, txt.nodesUnlocked)),
+  );
+
+  const ponrStrip = growth.pointOfNoReturn?.active
+    ? h(
+        'section',
+        { class: 'action-strip' },
+        h('strong', {}, txt.ponrTitle),
+        h('span', { style: 'font-size:14px;color:var(--text-muted)' }, txt.ponrDesc),
+        h('div', { class: 'ach-chip-list' }, growth.pointOfNoReturn.pendingQuests.map((q) => h('span', { class: 'ach-chip' }, q.displayName))),
+      )
+    : null;
+
+  // Resource bottleneck cards
+  const shardHint = (res) => (res.shardsToNext === 0
+    ? txt.allCollected
+    : `${txt.nextCompleteIn} ${res.shardsToNext} ${res.shardsToNext === 1 ? txt.shardOne : txt.shardsMany}`);
+
+  const growthCards = h(
+    'section',
+    { class: 'ed-section' },
+    h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, svgIcon('ico-flame'), txt.bottlenecksTitle)),
+    h(
+      'div',
+      { class: 'growth-grid' },
+      h(
+        'div',
+        { class: `growth-card ${blackstone.shardsToNext === 1 ? 'is-ready' : ''}` },
+        h('div', { class: 'growth-card-head' }, h('span', { class: 'growth-card-title' }, txt.blackstoneTitle), h('span', { class: 'badge badge-gold num' }, shardHint(blackstone))),
+        h('div', { class: 'growth-card-num num' }, `${blackstone.shardsCollected} / ${blackstone.shardsTotal}`),
+        h('div', { class: 'meter' }, h('div', { class: 'meter-fill gold', style: `width:${pct(blackstone.shardsCollected, blackstone.shardsTotal)}%` })),
+        h('div', { class: 'growth-card-meta num' }, h('span', {}, `${blackstone.completed} ${txt.completedLabel}`), h('span', {}, `${blackstone.shardsCurrent % 4}/4 ${txt.shardsLabel}`)),
+      ),
+      h(
+        'div',
+        { class: `growth-card ${amber.shardsToNext === 1 ? 'is-ready' : ''}` },
+        h('div', { class: 'growth-card-head' }, h('span', { class: 'growth-card-title' }, txt.amberTitle), h('span', { class: 'badge badge-gold num' }, shardHint(amber))),
+        h('div', { class: 'growth-card-num num' }, `${amber.shardsCollected} / ${amber.shardsTotal}`),
+        h('div', { class: 'meter' }, h('div', { class: 'meter-fill gold', style: `width:${pct(amber.shardsCollected, amber.shardsTotal)}%` })),
+        h('div', { class: 'growth-card-meta num' }, h('span', {}, `${amber.completed} ${txt.completedLabel}`), h('span', {}, `${amber.shardsCurrent % 4}/4 ${txt.shardsLabel}`)),
+      ),
+      h(
+        'div',
+        { class: `growth-card ${banyan.affordableShopHearts > 0 ? 'is-ready' : ''}` },
+        h('div', { class: 'growth-card-head' }, h('span', { class: 'growth-card-title' }, txt.banyanTitle), banyan.affordableShopHearts > 0 ? h('span', { class: 'badge badge-jade num' }, `${txt.affordableNow} ${banyan.affordableShopHearts}`) : null),
+        h('div', { class: 'growth-card-num num' }, `${banyan.heartsCollected} / ${banyan.heartsTotal}`),
+        h('div', { class: 'meter' }, h('div', { class: 'meter-fill jade', style: `width:${pct(banyan.heartsCollected, banyan.heartsTotal)}%` })),
+        h('div', { class: 'growth-card-meta num' }, h('span', {}, `${txt.treesLabel}: ${banyan.treesDone}/${banyan.treesTotal}`), h('span', {}, `${txt.shopLabel}: ${banyan.shopBoughtEstimate}/${banyan.shopMax}`)),
+      ),
+      h(
+        'div',
+        { class: 'growth-card' },
+        h('div', { class: 'growth-card-head' }, h('span', { class: 'growth-card-title' }, txt.flowersTitle), h('span', { class: 'badge flower-badge-blue num' }, `${flowers.petalsDone}/${flowers.petalsTotal} ${txt.petalsLabel}`)),
+        h('div', { class: 'growth-card-num num' }, `${flowers.completedTotal} / ${flowers.totalFlowers}`),
+        h('div', { class: 'meter' }, h('div', { class: 'meter-fill', style: `width:${pct(flowers.completedTotal, flowers.totalFlowers)}%;background:#69c8ff` })),
+        h('div', { class: 'growth-card-meta num' }, h('span', {}, `${txt.blueFlowers}: ${flowers.blueDone}/${flowers.blueTotal}`), h('span', {}, `${txt.whiteFlowers}: ${flowers.whiteDone}/${flowers.whiteTotal}`)),
+      ),
+    ),
+  );
+
+  // 32-node skill tree
+  const laneMeta = [
+    ['blackstone', txt.rowBlackstone],
+    ['amber', txt.rowAmber],
+    ['flower', txt.rowFlower],
+    ['banyanTop', txt.rowBanyanTop],
+    ['banyanBottom', txt.rowBanyanBottom],
+  ];
+  const treeSection = h(
+    'section',
+    { class: 'ed-section' },
+    h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, svgIcon('ico-skills'), txt.treeTitle)),
+    h(
+      'div',
+      { class: 'skill-tree' },
+      laneMeta.map(([key, label]) => {
+        const nodes = growth.rows[key] || [];
+        const done = nodes.filter((n) => n.unlocked).length;
+        return h(
+          'div',
+          { class: 'skill-lane' },
+          h('div', { class: 'skill-lane-head' }, h('span', {}, label), h('span', { class: 'badge badge-muted num' }, `${done} / ${nodes.length}`)),
+          h(
+            'div',
+            { class: 'skill-nodes-row' },
+            nodes.map((n) => {
+              const cls = n.unlocked ? 'is-unlocked' : (n.isNext ? 'is-next' : '');
+              const stLabel = n.unlocked ? (n.repeatable ? `${t().levelShort} ${n.level}` : txt.nodeUnlocked) : (n.isNext ? txt.nodeNext : txt.nodeLocked);
+              return h(
+                'button',
+                { type: 'button', class: `skill-node ${cls}`, onClick: () => openSkillNodeDetail(n) },
+                h('div', { class: 'skill-node-top num' }, h('span', { class: 'mono' }, `#${n.col}`), n.repeatable ? h('span', { class: 'badge badge-muted', style: 'font-size:11px;padding:0 5px' }, txt.nodeRepeatable) : null),
+                h('span', { class: 'skill-node-name' }, n.name),
+                h('span', { class: 'skill-node-state' }, stLabel),
+              );
+            }),
+          ),
+        );
+      }),
+    ),
+  );
+
+  // Easy Memory Flowers Assistant
+  let filteredFlowers = growth.easyFlowers.filter((fl) => {
+    if (f.skillsFlowersVisitedOnly && !fl.regionVisited) return false;
+    if (f.skillsFlowerFilter === 'easy' && fl.missingPetalsCount > 1) return false;
+    if (f.skillsFlowerFilter === 'blue' && fl.isWhiteFlower) return false;
+    if (f.skillsFlowerFilter === 'white' && !fl.isWhiteFlower) return false;
+    return true;
+  });
+
+  const flowerSection = h(
+    'section',
+    { class: 'ed-section' },
+    h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, svgIcon('ico-flower'), txt.easyFlowersTitle)),
+    h('p', { style: 'margin:0;font-size:14px;color:var(--text-muted)' }, txt.easyFlowersDesc),
+    h(
+      'div',
+      { class: 'toolbar' },
+      h(
+        'div',
+        { class: 'pill-group' },
+        pillBtn(txt.filterEasy, growth.easyFlowers.filter((x) => (!f.skillsFlowersVisitedOnly || x.regionVisited) && x.missingPetalsCount <= 1).length, f.skillsFlowerFilter === 'easy', () => { f.skillsFlowerFilter = 'easy'; renderSkills(); }),
+        pillBtn(txt.filterAllPending, growth.easyFlowers.filter((x) => !f.skillsFlowersVisitedOnly || x.regionVisited).length, f.skillsFlowerFilter === 'all', () => { f.skillsFlowerFilter = 'all'; renderSkills(); }),
+        pillBtn(txt.filterBlue, growth.easyFlowers.filter((x) => (!f.skillsFlowersVisitedOnly || x.regionVisited) && !x.isWhiteFlower).length, f.skillsFlowerFilter === 'blue', () => { f.skillsFlowerFilter = 'blue'; renderSkills(); }),
+        pillBtn(txt.filterWhite, growth.easyFlowers.filter((x) => (!f.skillsFlowersVisitedOnly || x.regionVisited) && x.isWhiteFlower).length, f.skillsFlowerFilter === 'white', () => { f.skillsFlowerFilter = 'white'; renderSkills(); }),
+      ),
+      pillBtn(txt.visitedOnly, null, f.skillsFlowersVisitedOnly, () => { f.skillsFlowersVisitedOnly = !f.skillsFlowersVisitedOnly; renderSkills(); }),
+    ),
+    filteredFlowers.length
+      ? h(
+          'div',
+          { class: 'lore-grid' },
+          filteredFlowers.map((fl) => {
+            const vis = isEntityVisible(fl, `codex:flowers:${fl.id}`);
+            const key = `codex:flowers:${fl.id}`;
+            return h(
+              'article',
+              { class: `entity-card ${!vis ? 'is-masked' : ''}` },
+              h(
+                'div',
+                { class: 'entity-head' },
+                h(
+                  'div',
+                  {},
+                  h('div', { class: `entity-name ${!vis ? 'masked-label' : ''}` }, vis ? fl.name : t().codex.hiddenEntry),
+                  h('div', { class: 'entity-sub' }, vis ? fl.mapName : t().summary.hiddenRegionName),
+                ),
+                h(
+                  'div',
+                  { style: 'display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end' },
+                  h('span', { class: `badge ${fl.isWhiteFlower ? 'flower-badge-white' : 'flower-badge-blue'}` }, fl.isWhiteFlower ? t().codex.whiteBadge : t().codex.blueBadge),
+                  h('span', { class: 'badge badge-jade num' }, `+${fl.hpBonusPct}% ${txt.maxHpBonus}`),
+                ),
+              ),
+              vis
+                ? [
+                    fl.totalPetalsCount > 0
+                      ? h(
+                          'div',
+                          { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--text-muted)' },
+                          h('div', { class: 'pip-strip', style: 'flex:1' }, fl.childPetals.map((pt) => h('span', { class: `pip-dot ${pt.owned ? 'max' : ''}` }))),
+                          h('span', { class: 'mono' }, `${fl.ownedPetalsCount}/${fl.totalPetalsCount}`),
+                        )
+                      : h('div', { style: 'font-size:13px;color:var(--text-muted)' }, txt.singleFlower),
+                    fl.missingPetals?.length
+                      ? h('div', { style: 'font-size:13px;color:#efd39c' }, `${txt.missingPetals}: ${fl.missingPetals.map((p) => p.name).join(', ')}`)
+                      : null,
+                    fl.hint
+                      ? h('details', { class: 'hint-drawer' }, h('summary', {}, txt.locationHint), h('p', {}, fl.hint))
+                      : null,
+                    h(
+                      'div',
+                      { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:auto' },
+                      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => openCodexDetail({ ...fl, extra: t().codex.flowers, region: fl.mapName }, 'flowers') }, t().details),
+                      fl.worldRegionId && slot.worldMap
+                        ? h('button', { type: 'button', class: 'btn btn-crimson btn-sm', onClick: () => focusMapPin(fl.worldRegionId, fl.mapPinId) }, txt.showOnMap)
+                        : null,
+                    ),
+                  ]
+                : h('button', { type: 'button', class: 'btn btn-ghost btn-sm', style: 'align-self:flex-start', onClick: () => { state.revealedKeys.add(key); renderSkills(); } }, t().codex.revealBtn),
+            );
+          }),
+        )
+      : h('div', { class: 'empty-state' }, t().noMatches),
+  );
+
+  // Banyan Trees (5) & Quick Hand Zhang Hideouts (5)
+  const banyanSection = h(
+    'section',
+    { class: 'ed-section' },
+    h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, svgIcon('ico-crown'), txt.banyanSectionTitle)),
+    h(
+      'div',
+      { class: 'banyan-split-grid' },
+      h(
+        'div',
+        { class: 'banyan-panel' },
+        h('h3', {}, h('span', {}, txt.banyanTreesHead), h('span', { class: 'badge badge-gold num' }, `${banyan.treesDone}/${banyan.treesTotal}`)),
+        banyan.trees.map((tr) =>
+          h(
+            'div',
+            { class: `check-item ${tr.done ? 'is-done' : ''}` },
+            h(
+              'div',
+              { class: 'check-item-main' },
+              h('strong', {}, tr.name),
+              h('span', { class: 'check-item-sub' }, `${tr.bell} · ${tr.hint}`),
+            ),
+            h(
+              'div',
+              { class: 'check-item-actions' },
+              h('span', { class: `badge ${tr.done ? 'badge-jade' : 'badge-muted'}` }, tr.done ? txt.doneBadge : txt.pendingBadge),
+              slot.worldMap ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => focusMapPin(tr.worldRegionId, tr.pinId) }, txt.showOnMap) : null,
+            ),
+          ),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'banyan-panel' },
+        h('h3', {}, h('span', {}, txt.hideoutsHead), h('span', { class: 'badge badge-jade num' }, `${banyan.hideoutsDone}/${banyan.hideoutsTotal}`)),
+        banyan.hideouts.map((hd) =>
+          h(
+            'div',
+            { class: `check-item ${hd.done ? 'is-done' : ''}` },
+            h(
+              'div',
+              { class: 'check-item-main' },
+              h('strong', {}, hd.name),
+              h('span', { class: 'check-item-sub' }, hd.hint),
+            ),
+            h(
+              'div',
+              { class: 'check-item-actions' },
+              h('span', { class: `badge ${hd.done ? 'badge-jade' : 'badge-muted'}` }, hd.done ? txt.doneBadge : txt.pendingBadge),
+              slot.worldMap ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => focusMapPin(hd.worldRegionId, hd.pinId) }, txt.showOnMap) : null,
+            ),
+          ),
+        ),
+        growth.shops?.remainingItems?.length
+          ? h(
+              'details',
+              { class: 'hint-drawer' },
+              h('summary', {}, `${txt.shopStockHead} (${growth.shops.remainingItems.length})`),
+              h(
+                'div',
+                { class: 'checklist-list', style: 'margin-top:8px' },
+                growth.shops.remainingItems.map((si) => h('div', { class: 'checklist-row' }, h('span', {}, `${si.name} (${si.shopTag})`), h('span', { class: 'badge badge-muted num' }, `×${si.amount}`))),
+              ),
+            )
+          : null,
+      ),
+    ),
+  );
+
+  // World Locks (MapSubsystem)
+  const wl = slot.worldLocks;
+  let locksSection = null;
+  if (wl) {
+    const filteredLocks = wl.locks.filter((l) => {
+      if (f.skillsLockFilter === 'openable') return l.canOpenNow;
+      if (f.skillsLockFilter === 'locked') return !l.unlocked;
+      return true;
+    });
+    locksSection = h(
+      'section',
+      { class: 'ed-section' },
+      h('div', { class: 'ed-head' }, h('h2', { class: 'ed-title' }, svgIcon('ico-lock'), txt.locksTitle), h('span', { class: 'badge badge-muted num' }, `${txt.chestsLabel}: ${slot.exploration?.chestsCount || 0}`)),
+      h('p', { style: 'margin:0;font-size:14px;color:var(--text-muted)' }, txt.locksDesc),
+      h(
+        'div',
+        { class: 'pill-group' },
+        pillBtn(txt.locksOpenable, wl.canOpenNowCount, f.skillsLockFilter === 'openable', () => { f.skillsLockFilter = 'openable'; renderSkills(); }),
+        pillBtn(txt.locksLocked, wl.lockedCount, f.skillsLockFilter === 'locked', () => { f.skillsLockFilter = 'locked'; renderSkills(); }),
+        pillBtn(txt.locksAll, wl.total, f.skillsLockFilter === 'all', () => { f.skillsLockFilter = 'all'; renderSkills(); }),
+      ),
+      filteredLocks.length
+        ? h(
+            'div',
+            { class: 'lock-list' },
+            filteredLocks.map((l) => {
+              const reqText = l.lockType === 'key'
+                ? l.needItems.map((k) => `${k.name} (${k.owned}/${k.needed})`).join(', ')
+                : l.needWeapons.map((w) => `${w.name}${w.owned ? ' ✓' : ''}`).join(', ');
+              const locStr = l.location ? `${Math.round(l.location.X)}, ${Math.round(l.location.Y)}, ${Math.round(l.location.Z)}` : '';
+              return h(
+                'div',
+                { class: `lock-row ${l.canOpenNow ? 'is-openable' : ''}` },
+                h(
+                  'div',
+                  { class: 'lock-row-main' },
+                  h('strong', {}, `${l.regionName} · ${l.blockerLabel}`),
+                  h('div', { class: 'lock-row-meta' }, h('span', {}, `${txt.lockRequires}: ${reqText}`), locStr ? h('span', { class: 'mono', style: 'opacity:0.75' }, locStr) : null),
+                ),
+                h(
+                  'div',
+                  { class: 'lock-row-actions' },
+                  l.canOpenNow
+                    ? h('span', { class: 'badge badge-gold' }, txt.lockOpenableBadge)
+                    : l.unlocked
+                      ? h('span', { class: 'badge badge-jade' }, txt.lockUnlockedBadge)
+                      : h('span', { class: 'badge badge-muted' }, txt.lockLockedBadge),
+                  l.worldRegionId && slot.worldMap
+                    ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => focusMapPin(l.worldRegionId, null) }, txt.showOnMap)
+                    : null,
+                ),
+              );
+            }),
+          )
+        : h('div', { class: 'empty-state' }, f.skillsLockFilter === 'openable' ? txt.lockNoOpenable : txt.lockEmpty),
+    );
+  }
+
+  clearAndAppend(els.skills, banner, ponrStrip, growthCards, treeSection, flowerSection, banyanSection, locksSection);
+}
+
+// --- Interactive SVG World & Region Map Tab ---
+const MAP_CAT_COLORS = {
+  banyan: '#f6ca78',
+  flower: '#69c8ff',
+  hideout: '#38b889',
+  treasure: '#d9a34a',
+  pillar: '#f06d60',
+  ribbon: '#ff8fb8',
+  gear: '#c9a7ff',
+};
+
+function createSvgEl(tag, attrs = {}) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== null && v !== undefined && v !== false) el.setAttribute(k, String(v));
+  }
+  return el;
+}
+
+function renderMap() {
+  const txt = t().map;
+  const wm = state.analysis?.slot?.worldMap;
+  if (!wm) return;
+  const f = state.filters;
+
+  const banner = h(
+    'section',
+    { class: 'section-banner' },
+    bannerImg('overview', '50% 45%'),
+    h('div', {}, h('h1', {}, txt.bannerTitle), h('p', {}, txt.bannerDesc)),
+    h('div', { class: 'section-banner-meta' }, h('span', { class: 'section-banner-num num' }, `${wm.summary.completedPins} / ${wm.summary.totalPins}`), h('span', { class: 'section-banner-lbl' }, txt.pinsCleared)),
+  );
+
+  // World Atlas view
+  if (!f.mapRegion) {
+    const regionById = new Map(wm.regions.map((r) => [r.id, r]));
+    const svg = createSvgEl('svg', { class: 'map-svg', viewBox: '0 0 1000 620', role: 'img', 'aria-label': txt.atlasTitle });
+    for (const [a, b] of wm.passages) {
+      const ra = regionById.get(a);
+      const rb = regionById.get(b);
+      if (!ra || !rb) continue;
+      svg.append(createSvgEl('line', { x1: ra.sheetPos[0], y1: ra.sheetPos[1], x2: rb.sheetPos[0], y2: rb.sheetPos[1], class: 'atlas-edge' }));
+    }
+    for (const r of wm.regions) {
+      const vis = r.visited || state.spoilerMode === 'all' || state.revealedKeys.has(`mapreg:${r.id}`);
+      const g = createSvgEl('g', {
+        class: `atlas-node ${r.visited ? 'is-visited' : 'is-locked'}`,
+        role: 'button',
+        tabindex: '0',
+        'aria-label': vis ? r.name : txt.hiddenRegion,
+      });
+      const openRegion = () => {
+        if (!vis) { state.revealedKeys.add(`mapreg:${r.id}`); renderMap(); return; }
+        f.mapRegion = r.id;
+        mapView.regionId = r.id;
+        mapView.scale = 1;
+        mapView.tx = 0;
+        mapView.ty = 0;
+        f.mapSelectedPinId = null;
+        renderMap();
+      };
+      g.addEventListener('click', openRegion);
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRegion(); } });
+
+      const [cx, cy] = r.sheetPos;
+      g.append(createSvgEl('circle', { cx, cy, r: 34, class: 'atlas-ring' }));
+      const numTxt = createSvgEl('text', { x: cx, y: cy + 5, class: 'atlas-label' });
+      numTxt.textContent = vis ? `${r.pinsCompleted}/${r.pinsTotal}` : '?';
+      g.append(numTxt);
+      const nameTxt = createSvgEl('text', { x: cx, y: cy + 53, class: 'atlas-label' });
+      nameTxt.textContent = vis ? r.name : txt.hiddenRegion;
+      g.append(nameTxt);
+      if (vis) {
+        const subBits = [];
+        if (r.pendingBanyans) subBits.push(`B:${r.pendingBanyans}`);
+        if (r.easyFlowersCount) subBits.push(`F:${r.easyFlowersCount}`);
+        if (r.openableLocksCount) subBits.push(`L:${r.openableLocksCount}`);
+        if (subBits.length) {
+          const st = createSvgEl('text', { x: cx, y: cy - 42, class: 'atlas-sublabel', fill: '#f6ca78' });
+          st.textContent = subBits.join(' · ');
+          g.append(st);
+        }
+      }
+      svg.append(g);
+    }
+
+    const regionCards = h(
+      'div',
+      { class: 'region-grid' },
+      wm.regions.map((r) => {
+        const vis = r.visited || state.spoilerMode === 'all' || state.revealedKeys.has(`mapreg:${r.id}`);
+        return h(
+          'button',
+          {
+            type: 'button',
+            class: `region-card ${!r.visited ? 'is-locked' : ''}`,
+            onClick: () => {
+              if (!vis) { state.revealedKeys.add(`mapreg:${r.id}`); renderMap(); return; }
+              f.mapRegion = r.id; mapView.regionId = r.id; mapView.scale = 1; mapView.tx = 0; mapView.ty = 0; f.mapSelectedPinId = null; renderMap();
+            },
+          },
+          h('div', { class: 'region-top' }, h('span', { class: 'mono' }, `#${String(r.order).padStart(2, '0')}`), h('span', { class: 'num' }, vis ? `${r.pinsCompleted}/${r.pinsTotal}` : txt.hiddenRegion)),
+          h('div', { class: `region-name ${!vis ? 'masked-label' : ''}` }, vis ? r.name : txt.hiddenRegion),
+          h('div', { class: 'meter' }, h('div', { class: `meter-fill ${r.pinsCompleted === r.pinsTotal ? 'jade' : ''}`, style: `width:${vis ? pct(r.pinsCompleted, r.pinsTotal) : 0}%` })),
+          vis ? h('div', { class: 'region-foot num' }, h('span', {}, `${txt.bellsLabel} · ${r.bellsCount}`), h('span', {}, `${txt.flowersLabel} · ${r.flowersDone}/${r.flowersTotal}`), h('span', {}, `${txt.bossesLabel} · ${r.bossesDone}/${r.bossesTotal}`)) : null,
+        );
+      }),
+    );
+
+    const atlasStage = h(
+      'div',
+      { class: 'map-stage' },
+      h('div', { class: 'map-toolbar-bar' }, h('strong', {}, txt.atlasTitle), h('span', { style: 'font-size:13px;color:var(--text-dim)' }, txt.atlasHint)),
+      h('div', { class: 'map-canvas-wrap', style: 'cursor:default' }, svg),
+      h('div', { class: 'map-legend' }, h('span', {}, txt.mapAttribution)),
+    );
+
+    clearAndAppend(els.map, banner, atlasStage, regionCards);
+    return;
+  }
+
+  // Regional Interactive SVG Map
+  const region = wm.regions.find((r) => r.id === f.mapRegion) || wm.regions[0];
+  if (mapView.regionId !== region.id) {
+    mapView.regionId = region.id;
+    mapView.scale = 1;
+    mapView.tx = 0;
+    mapView.ty = 0;
+  }
+
+  const allRegionPins = wm.pins.filter((p) => p.regionId === region.id);
+  const filteredPins = allRegionPins.filter((p) => {
+    if (f.mapPendingOnly && p.completed) return false;
+    if (f.mapCategory !== 'all' && p.category !== f.mapCategory) return false;
+    return true;
+  });
+
+  const selectedPin = f.mapSelectedPinId ? allRegionPins.find((p) => p.id === f.mapSelectedPinId) || null : null;
+
+  const regionChips = h(
+    'div',
+    { class: 'region-chip-bar' },
+    h('button', { type: 'button', class: 'region-chip', onClick: () => { f.mapRegion = null; f.mapSelectedPinId = null; renderMap(); } }, txt.backAtlas),
+    wm.regions.map((r) => {
+      const vis = r.visited || state.spoilerMode === 'all' || state.revealedKeys.has(`mapreg:${r.id}`);
+      return h('button', {
+        type: 'button',
+        class: `region-chip ${r.id === region.id ? 'is-active' : ''} ${!r.visited ? 'is-locked' : ''}`,
+        onClick: () => { if (!vis) state.revealedKeys.add(`mapreg:${r.id}`); f.mapRegion = r.id; mapView.regionId = r.id; mapView.scale = 1; mapView.tx = 0; mapView.ty = 0; f.mapSelectedPinId = null; renderMap(); },
+      }, vis ? `${r.name} (${r.pinsCompleted}/${r.pinsTotal})` : `#${r.order} ${txt.hiddenRegion}`);
+    }),
+  );
+
+  const catKeys = [
+    ['all', txt.catAll],
+    ['banyan', txt.catBanyan],
+    ['flower', txt.catFlower],
+    ['hideout', txt.catHideout],
+    ['treasure', txt.catTreasure],
+    ['pillar', txt.catPillar],
+    ['ribbon', txt.catRibbon],
+    ['gear', txt.catGear],
+  ];
+
+  const filterBar = h(
+    'div',
+    { class: 'toolbar' },
+    h('div', { class: 'pill-group' }, catKeys.map(([ck, cl]) => {
+      const cnt = ck === 'all' ? allRegionPins.length : allRegionPins.filter((p) => p.category === ck).length;
+      if (ck !== 'all' && cnt === 0) return null;
+      return pillBtn(cl, cnt, f.mapCategory === ck, () => { f.mapCategory = ck; renderMap(); });
+    })),
+    pillBtn(txt.pendingOnly, allRegionPins.filter((p) => !p.completed).length, f.mapPendingOnly, () => { f.mapPendingOnly = !f.mapPendingOnly; renderMap(); }),
+  );
+
+  const svg = createSvgEl('svg', { class: 'map-svg', viewBox: '0 0 256 256', role: 'img', 'aria-label': region.name });
+  const viewportG = createSvgEl('g', { transform: `translate(${mapView.tx} ${mapView.ty}) scale(${mapView.scale})` });
+  for (const d of region.svgPaths || []) {
+    viewportG.append(createSvgEl('path', { d, class: 'map-contour' }));
+  }
+
+  for (const p of filteredPins) {
+    const color = MAP_CAT_COLORS[p.category] || '#efe9df';
+    const isSel = selectedPin?.id === p.id;
+    const g = createSvgEl('g', {
+      class: `map-pin map-cat-${p.category} ${p.completed ? 'is-done' : ''} ${isSel ? 'is-selected' : ''}`,
+      transform: `translate(${p.x} ${p.y})`,
+      role: 'button',
+      tabindex: '0',
+      'aria-label': `${p.name} (${p.completed ? txt.pinCompleted : txt.pinPending})`,
+    });
+    const invScale = 1 / Math.max(0.75, Math.min(2.6, mapView.scale));
+    const inner = createSvgEl('g', { transform: `scale(${invScale})` });
+    inner.append(createSvgEl('circle', { r: isSel ? 9 : 7, class: 'pin-halo' }));
+    inner.append(createSvgEl('circle', { r: isSel ? 5.8 : 4.5, class: 'pin-bg', fill: p.completed ? '#38b889' : color }));
+    if (p.completed) {
+      const ck = createSvgEl('path', { d: 'M-2.2 0 L-0.6 1.8 L2.4 -1.6', fill: 'none', stroke: '#0b0a0a', 'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      inner.append(ck);
+    }
+    g.append(inner);
+    g.addEventListener('click', (e) => {
+      if (canvasWrap.dataset.dragged === '1') return;
+      e.stopPropagation();
+      f.mapSelectedPinId = p.id;
+      renderMap();
+    });
+    g.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f.mapSelectedPinId = p.id; renderMap(); }
+    });
+    viewportG.append(g);
+  }
+  svg.append(viewportG);
+
+  const applyTransform = () => {
+    viewportG.setAttribute('transform', `translate(${mapView.tx} ${mapView.ty}) scale(${mapView.scale})`);
+    const invScale = 1 / Math.max(0.75, Math.min(2.6, mapView.scale));
+    for (const pg of viewportG.querySelectorAll('.map-pin > g')) {
+      pg.setAttribute('transform', `scale(${invScale})`);
+    }
+    zoomLabel.textContent = `${Math.round(mapView.scale * 100)}%`;
+  };
+
+  const zoomBy = (factor) => {
+    const next = Math.max(0.75, Math.min(4.5, mapView.scale * factor));
+    const cx = 128;
+    const cy = 128;
+    mapView.tx = cx - (cx - mapView.tx) * (next / mapView.scale);
+    mapView.ty = cy - (cy - mapView.ty) * (next / mapView.scale);
+    mapView.scale = next;
+    applyTransform();
+  };
+
+  const zoomLabel = h('span', { class: 'mono', style: 'font-size:12.5px;min-width:44px;text-align:center' }, `${Math.round(mapView.scale * 100)}%`);
+  const canvasWrap = h('div', { class: 'map-canvas-wrap' }, svg);
+
+  // Cross-browser Pointer Events pan & wheel zoom (no volatile scroll-axis-lock)
+  let dragState = null;
+  canvasWrap.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.map-pin')) return;
+    canvasWrap.setPointerCapture(e.pointerId);
+    canvasWrap.classList.add('is-dragging');
+    canvasWrap.dataset.dragged = '0';
+    dragState = { id: e.pointerId, startX: e.clientX, startY: e.clientY, origTx: mapView.tx, origTy: mapView.ty };
+  });
+  canvasWrap.addEventListener('pointermove', (e) => {
+    if (!dragState || dragState.id !== e.pointerId) return;
+    const rect = canvasWrap.getBoundingClientRect();
+    const scaleUnit = 256 / Math.max(1, Math.min(rect.width, rect.height));
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (Math.hypot(dx, dy) > 4) canvasWrap.dataset.dragged = '1';
+    mapView.tx = dragState.origTx + dx * scaleUnit;
+    mapView.ty = dragState.origTy + dy * scaleUnit;
+    applyTransform();
+  });
+  const endDrag = (e) => {
+    if (!dragState || dragState.id !== e.pointerId) return;
+    dragState = null;
+    canvasWrap.classList.remove('is-dragging');
+  };
+  canvasWrap.addEventListener('pointerup', endDrag);
+  canvasWrap.addEventListener('pointercancel', endDrag);
+  canvasWrap.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoomBy(e.deltaY < 0 ? 1.18 : 1 / 1.18);
+  }, { passive: false });
+
+  const stage = h(
+    'div',
+    { class: 'map-stage' },
+    h(
+      'div',
+      { class: 'map-toolbar-bar' },
+      h('strong', {}, region.name),
+      h(
+        'div',
+        { style: 'display:flex;align-items:center;gap:6px' },
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', 'aria-label': txt.zoomOut, onClick: () => zoomBy(1 / 1.25) }, '−'),
+        zoomLabel,
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', 'aria-label': txt.zoomIn, onClick: () => zoomBy(1.25) }, '+'),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => { mapView.scale = 1; mapView.tx = 0; mapView.ty = 0; applyTransform(); } }, txt.resetView),
+      ),
+    ),
+    canvasWrap,
+    h(
+      'div',
+      { class: 'map-legend' },
+      catKeys.slice(1).map(([ck, cl]) =>
+        h('span', {}, h('span', { class: 'legend-dot', style: `background:${MAP_CAT_COLORS[ck]}` }), cl),
+      ),
+    ),
+  );
+
+  // Sidebar inspector + region summary
+  const regionPinList = h(
+    'div',
+    { class: 'checklist-list', style: 'max-height:240px;overflow-y:auto' },
+    filteredPins.slice(0, 40).map((p) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: `loadout-item-btn ${selectedPin?.id === p.id ? 'is-active' : ''}`,
+          onClick: () => { f.mapSelectedPinId = p.id; renderMap(); },
+        },
+        h('span', { style: 'font-weight:600;font-size:13px' }, p.name),
+        h('span', { class: `badge ${p.completed ? 'badge-jade' : 'badge-muted'}` }, p.completed ? '✓' : '•'),
+      ),
+    ),
+  );
+
+  const sidebar = h(
+    'aside',
+    { class: 'map-sidebar' },
+    h(
+      'div',
+      { style: 'display:flex;flex-direction:column;gap:8px' },
+      h('h3', {}, txt.regionSummaryTitle),
+      h(
+        'div',
+        { class: 'map-mini-stats' },
+        h('div', { class: 'map-mini-stat' }, h('span', {}, txt.bellsLabel), h('strong', { class: 'num' }, String(region.bellsCount))),
+        h('div', { class: 'map-mini-stat' }, h('span', {}, txt.chestsLabel), h('strong', { class: 'num' }, String(region.chestsCount))),
+        h('div', { class: 'map-mini-stat' }, h('span', {}, txt.bossesLabel), h('strong', { class: 'num' }, `${region.bossesDone}/${region.bossesTotal}`)),
+        h('div', { class: 'map-mini-stat' }, h('span', {}, txt.flowersLabel), h('strong', { class: 'num' }, `${region.flowersDone}/${region.flowersTotal}`)),
+      ),
+    ),
+    selectedPin
+      ? h(
+          'div',
+          { class: 'map-pin-card' },
+          h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap' }, h('span', { class: 'badge badge-muted' }, selectedPin.categoryLabel), h('span', { class: `badge ${selectedPin.completed ? 'badge-jade' : 'badge-gold'}` }, selectedPin.completed ? txt.pinCompleted : txt.pinPending)),
+          h('strong', { style: 'font-size:14.5px;line-height:1.3' }, selectedPin.name),
+          h('p', { style: 'margin:0;font-size:13px;color:var(--text-muted);line-height:1.45' }, selectedPin.hint),
+          h(
+            'div',
+            { style: 'display:flex;gap:6px;flex-wrap:wrap' },
+            h('a', { href: `https://mapgenie.io/phantom-blade-zero/maps/world?search=${encodeURIComponent(selectedPin.name)}`, target: '_blank', rel: 'noopener noreferrer', class: 'btn btn-ghost btn-sm' }, svgIcon('ico-external'), 'MapGenie'),
+            h('a', { href: `https://phantombladezero.wiki.fextralife.com/Search?q=${encodeURIComponent(selectedPin.name)}`, target: '_blank', rel: 'noopener noreferrer', class: 'btn btn-ghost btn-sm' }, svgIcon('ico-external'), 'Wiki'),
+          ),
+        )
+      : h('div', { class: 'empty-state', style: 'font-size:13px;padding:14px' }, txt.selectPinHint),
+    filteredPins.length ? regionPinList : h('div', { class: 'empty-state', style: 'font-size:13px' }, t().noMatches),
+  );
+
+  clearAndAppend(els.map, banner, regionChips, filterBar, h('div', { class: 'map-shell' }, stage, sidebar));
 }
 
 function renderBosses() {
@@ -1769,7 +2586,7 @@ function renderQuests() {
         'div',
         { class: 'quest-row-main' },
         h('button', { type: 'button', class: 'quest-row-title' }, q.displayName),
-        h('div', { class: 'quest-row-meta' }, q.typeLabel),
+        h('div', { class: 'quest-row-meta' }, q.typeLabel, q.collectProgress ? h('span', { class: 'mono', style: 'color:#f6ca78' }, `· ${q.collectProgress.done}/${q.collectProgress.total}`) : null),
       ),
       h(
         'div',
@@ -1938,7 +2755,7 @@ function renderCodex() {
           { class: 'entity-head' },
           h('div', {}, h('div', { class: `entity-name ${!visible ? 'masked-label' : ''}` }, visible ? r.name : txt.hiddenEntry), h('div', { class: 'entity-sub' }, r.extra)),
           visible
-            ? (r.owned ? h('span', { class: 'badge badge-jade' }, txt.owned) : null)
+            ? h('div', { style: 'display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end' }, f.codexKind === 'flowers' ? h('span', { class: `badge ${r.isWhiteFlower ? 'flower-badge-white' : 'flower-badge-blue'}` }, r.isWhiteFlower ? txt.whiteBadge : txt.blueBadge) : null, r.owned ? h('span', { class: 'badge badge-jade' }, txt.owned) : null)
             : h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: (e) => { e.stopPropagation(); state.revealedKeys.add(key); renderCodex(); } }, txt.revealBtn),
         ),
         subIndicator,
@@ -2336,6 +3153,10 @@ function updateTabBadges() {
   const { slot, global } = state.analysis;
   if (!slot) return;
   document.getElementById('badge-summary').textContent = `${slot.summary.overallCompletionPct}%`;
+  const skillsBadge = document.getElementById('badge-skills');
+  if (skillsBadge && slot.growth) skillsBadge.textContent = `${slot.growth.unlockedNodesCount}/${slot.growth.totalNodesCount}`;
+  const mapBadge = document.getElementById('badge-map');
+  if (mapBadge && slot.worldMap) mapBadge.textContent = `${slot.worldMap.summary.completedPins}/${slot.worldMap.summary.totalPins}`;
   document.getElementById('badge-bosses').textContent = `${slot.bosses.codexDefeatedCount ?? slot.bosses.defeatedCount}/${slot.bosses.totalCatalogBosses}`;
   const eqOwned = slot.equipment['main-weapon'].ownedCount + slot.equipment['phantom-weapon'].ownedCount + slot.equipment.accessory.ownedCount;
   const eqTotal = slot.equipment['main-weapon'].totalCount + slot.equipment['phantom-weapon'].totalCount + slot.equipment.accessory.totalCount;
@@ -2379,6 +3200,8 @@ function renderAll() {
 
   updateTabBadges();
   renderSummary();
+  renderSkills();
+  renderMap();
   renderBosses();
   renderArsenal();
   renderQuests();
@@ -2394,6 +3217,7 @@ async function ensureBrowserCatalogs() {
     ['equipment', 'equipment.json'], ['items', 'items.json'], ['bossDifficulties', 'bossDifficulties.json'],
     ['codexEnemies', 'codexEnemies.json'], ['codexBooks', 'codexBooks.json'], ['codexMemories', 'codexMemories.json'],
     ['codexMaps', 'codexMaps.json'], ['translations', 'translations.json'], ['achievements', 'achievements.json'],
+    ['skills', 'skills.json'], ['worldMap', 'worldMap.json'],
   ];
   const entries = await Promise.all(files.map(async ([key, file]) => {
     const res = await fetch(`./catalogs/${file}`);
@@ -2521,10 +3345,11 @@ function loadDemoSave(section) {
         PBZDeathMeta: { DiedTimes: 14 },
         Player: { Dust: 18400, RemainingDays: 61 },
         BellManager: { ActivateBellIDs: ['Bell_NLES_001', 'Bell_NLES_002', 'Bell_NLES_006'], UnLockBigMapMaskWidgetNames: ['XiGu'] },
-        MapSubsystem: { UnLockMaskInfos: { XiGu: { 0: ['Fog_1', 'Fog_2', 'Fog_3'] } } },
+        MapSubsystem: { UnLockMaskInfos: { XiGu: { 0: ['Fog_1', 'Fog_2', 'Fog_3'] } }, FuJiZhiLin: { MapLockGroups: { 0: { SwitchLockJsonArray: [], ShaChiLockJsonArray: [{ Guid: 'PBZ_Fujizhilin_WP-BP_StoneWall_C_demo', ActorLocation: { X: -50790, Y: 143187, Z: -510 }, NeedShaChiWeaponIds: ['BrutalAxe'] }] } } } },
+        AbilityNode_RenewalHun: { AbilityNodes: { HeiShi1: 1, HeiShi2: 1, ShaChiHuPo1: 1, MemoryFlower1: 1, TopRongShuZhiXin1: 1 } },
         BossRecord: { BP_Monster_ZuoShang: { Records: { '0_2': { AttemptCount: 1, KillCount: 1, BestTimeMs: 145200 } } }, BP_Monster_PengMeng_Axe: { Records: { '0_2': { AttemptCount: 5, KillCount: 1, BestTimeMs: 118400 } } } },
-        Inventory: { MainWeapons: ['Tang'], CurrentMainWeaponID: 'Tang', ShaqiWeapons: ['BrutalAxe'], AccessoryIDs: ['AC_ActHit', 'AC_Attack'], TopMedicine: 'Hulu', MainWeaponInfos: { Tang: { AcquiredCycle: 0 } }, ShaChiWeaponInfo: { BrutalAxe: { ShaChiWeaponLevel: 3, AcquiredCycle: 0 } }, AccessoryInfos: { AC_ActHit: { CurrentLevel: 0 }, AC_Attack: { CurrentLevel: 0 } }, MedicineInfos: { Hulu: { CurrentLevel: 1, CurrentTime: 3, MaxTime: 3 } }, InventoryInfos: { Item_001: { CurrentAmount: 2, MaxAmount: 2 }, F_02001: { CurrentAmount: 1, MaxAmount: 1 } } },
-        Narrative: { NarrativeSavedQuests: [{ QuestClass: '/Game/PBZstory/PBZQuest/Main/MainCh1-ShiXinCun.MainCh1-ShiXinCun_C', QuestCompletion: 'EQuestCompletion::QC_Started', QuestBranches: [{ BranchID: '1', BranchType: 'EBranchType::BranchActivating', DirtyTime: '2026.12.16-19.55.00' }] }, { QuestClass: '/Game/PBZstory/PBZQuest/Simple/JianXiYiShi.JianXiYiShi_C', QuestCompletion: 'EQuestCompletion::QC_Failed', QuestBranches: [{ BranchID: '1', BranchType: 'EBranchType::BranchLocked', DirtyTime: '2026.12.16-19.30.00' }] }] },
+        Inventory: { MainWeapons: ['Tang'], CurrentMainWeaponID: 'Tang', ShaqiWeapons: ['BrutalAxe'], AccessoryIDs: ['AC_ActHit', 'AC_Attack'], TopMedicine: 'Hulu', MainWeaponInfos: { Tang: { AcquiredCycle: 0 } }, ShaChiWeaponInfo: { BrutalAxe: { ShaChiWeaponLevel: 3, AcquiredCycle: 0 } }, AccessoryInfos: { AC_ActHit: { CurrentLevel: 0 }, AC_Attack: { CurrentLevel: 0 } }, MedicineInfos: { Hulu: { CurrentLevel: 1, CurrentTime: 3, MaxTime: 3 } }, InventoryInfos: { Item_001: { CurrentAmount: 2, MaxAmount: 2 }, Item_Piece_001: { CurrentAmount: 3, MaxAmount: 11 }, Item_Piece_002: { CurrentAmount: 2, MaxAmount: 6 }, I_060002: { CurrentAmount: 1, MaxAmount: 2 }, F_02001: { CurrentAmount: 1, MaxAmount: 1 }, F_06031: { CurrentAmount: 1, MaxAmount: 1 } } },
+        Narrative: { NarrativeSavedQuests: [{ QuestClass: '/Game/PBZstory/PBZQuest/Main/MainCh1-ShiXinCun.MainCh1-ShiXinCun_C', QuestCompletion: 'EQuestCompletion::QC_Started', QuestBranches: [{ BranchID: '1', BranchType: 'EBranchType::BranchActivating', DirtyTime: '2026.12.16-19.55.00' }] }, { QuestClass: '/Game/PBZstory/PBZQuest/Collect/RongShuZhiXin.RongShuZhiXin_C', QuestCompletion: 'EQuestCompletion::QC_Started', QuestBranches: [{ BranchID: '1', TasksProgress: [1, 0, 0, 0, 0], BranchType: 'EBranchType::BranchActivating', DirtyTime: '2026.12.16-19.40.00' }] }, { QuestClass: '/Game/PBZstory/PBZQuest/Simple/JianXiYiShi.JianXiYiShi_C', QuestCompletion: 'EQuestCompletion::QC_Failed', QuestBranches: [{ BranchID: '1', BranchType: 'EBranchType::BranchLocked', DirtyTime: '2026.12.16-19.30.00' }] }] },
       },
     });
     state.parsedBrowserSave = { version: 3, slotCount: 4, slots: demoSlots };

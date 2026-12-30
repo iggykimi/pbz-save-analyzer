@@ -369,6 +369,16 @@
     "XianYin": { "es": "Melodía de Cuerdas", "en": "Echo of Strings" },
     "XiGuShenChu": { "es": "Profundidades del Valle", "en": "Depths of the Valley" },
     "XuKongHuanXiang": { "es": "Ilusión del Vacío", "en": "Illusion of the Void" },
+    "MainCh3-PoJu": { "es": "Cap. 3: Romper el Punto Muerto", "en": "Ch. 3: Breaking the Stalemate" },
+    "BaiYing": { "es": "Sombra Blanca", "en": "White Shadow" },
+    "ZhengYiMengChen": { "es": "Justicia Empañada", "en": "Tarnished Justice" },
+    "ZaiHuiXiongZhang": { "es": "Reencuentro con el Hermano", "en": "A Brother Once More" },
+    "TouPaiHuaDan": { "es": "La Prima Donna", "en": "The Lead Actress" },
+    "BuMieXiaDan": { "es": "Espíritu Caballeresco Inmortal", "en": "Undying Chivalry" },
+    "FangKuai": { "es": "Fang Kuai", "en": "Fang Kuai" },
+    "LiuYi": { "es": "Liu Yi", "en": "Liu Yi" },
+    "XiaoXue": { "es": "Xiao Xue", "en": "Xiao Xue" },
+    "JiangHuRenShi": { "es": "Gente del Jianghu", "en": "Wulin Wanderers" },
     "Tutorial_ZLGW_Attack": { "es": "Tutorial: Ataque básico", "en": "Tutorial: Basic Attack" },
     "Tutorial_ZLGW_Defend": { "es": "Tutorial: Defensa y desvío", "en": "Tutorial: Defense & Deflect" },
     "Tutorial_ZLGW_Defend2": { "es": "Tutorial: Defensa avanzada", "en": "Tutorial: Advanced Defense" },
@@ -388,6 +398,20 @@
   },
   "achievementElements": {
     "ljc.击杀.玉瓒": { "es": "Aldea de Lu · Derrotar a Yuzan", "en": "Village of Lu · Defeat Yuzan" },
-    "pz.击杀.鬼差斩骑": { "es": "Pangzhen · Derrotar a Cavalrybane", "en": "Pangzhen · Defeat Cavalrybane" }
+    "zddy.剑偶玉璧.击杀成就计数": { "es": "Campamento del Mandato · Derrotar a Yubi", "en": "Mandate Encampment · Defeat Yubi" },
+    "pz.击杀.鬼差斩骑": { "es": "Pangzhen · Derrotar a Cavalrybane", "en": "Pangzhen · Defeat Cavalrybane" },
+    "pz.击杀.鬼差勾魂": { "es": "Pangzhen · Derrotar a Soulclaimer", "en": "Pangzhen · Defeat Soulclaimer" },
+    "pz.击杀.鬼差断肠": { "es": "Lago Meigu · Derrotar a Heartpiercer", "en": "Meigu Lake · Defeat Heartpiercer" },
+    "mgxl.击杀.烟千岁": { "es": "Lago Meigu · Derrotar a Yan Qiansui", "en": "Meigu Lake · Defeat Yan Qiansui" },
+    "ddsd.击杀.横刀客": { "es": "Montaña de la Prisión · Derrotar a Bi Feng", "en": "Mountain of Imprisonment · Defeat Bi Feng" }
+  },
+  "blockerTypes": {
+    "BP_StoneWall": { "es": "Muro de piedra", "en": "Stone Wall" },
+    "BP_SingleDoor_Poverty": { "es": "Puerta cerrada", "en": "Locked Door" },
+    "BP_Block_Gate": { "es": "Portón cerrado", "en": "Locked Gate" },
+    "BP_HangingGift": { "es": "Regalo colgante", "en": "Hanging Cache" },
+    "BP_PhantomBarrier_Blocker": { "es": "Barrera fantasmal", "en": "Phantom Barrier" },
+    "BP_RockGroundBlocker": { "es": "Suelo de roca frágil", "en": "Cracked Rock Floor" },
+    "BP_GroundBlocker": { "es": "Paso bloqueado en el suelo", "en": "Sealed Floor Hatch" }
   }
 }

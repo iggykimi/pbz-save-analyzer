@@ -161,11 +161,17 @@ function isPlayableSlot(name, doc) {
 
 function mapBellToRegion(bellId) {
   const s = String(bellId || '');
-  if (s.startsWith('Bell_NLES')) return 'XiGu';
+  if (s.startsWith('Bell_NLES') || s.startsWith('Bell_QingDaoFu')) return 'XiGu';
   if (s.startsWith('Bell_LZSJ') || s.startsWith('Bell_FJZL') || s.startsWith('Brokenbell_Fuji')) return 'FuJiZhiLin';
   if (s.startsWith('Bell_SXC') || s.startsWith('BrokenBell_LJC')) return 'LuJiaCun';
-  if (s.startsWith('Bell_SZ')) return 'PangZhen';
-  if (s.startsWith('Brokenbell_DaYing') || s.startsWith('Bell_ZDDY')) return 'ZhengDaoDaYing';
+  if (s.startsWith('Bell_SZ') || s.startsWith('Bell_PZ') || s.startsWith('Bell_DP')) return 'PangZhen';
+  if (s.startsWith('Brokenbell_DaYing') || s.startsWith('Bell_ZDDY') || s.startsWith('Bell_YXZR')) return 'ZhengDaoDaYing';
+  if (s.startsWith('Bell_MGH') || s.startsWith('BrokenBell_MGH') || s.startsWith('Bell_LYZ')) return 'MeiGuHu';
+  if (s.startsWith('Bell_DDSD')) return 'DengDingShanDao';
+  if (s.startsWith('BrokenBell_HSSYJ')) return 'MeiGu_YiJi';
+  if (s.startsWith('Bell_XM')) return 'XiMeng';
+  if (s.startsWith('Bell_DHY') || s.startsWith('BrokenBell_DHY')) return 'DuanHunYa';
+  if (s.startsWith('Bell_DHS') || s.startsWith('BrokenBell_DHS')) return 'DuanHunShan';
   return null;
 }
 
@@ -369,7 +375,7 @@ function detectVisitedRegions(doc, globalEnemies, idx) {
   return { visited, fogByRegion };
 }
 
-function analyzeExploration(doc, fogByRegion) {
+function analyzeExploration(doc, fogByRegion, idx) {
   const bells = isPlainObject(doc.BellManager) ? doc.BellManager : {};
   const activatedBells = Array.isArray(bells.ActivateBellIDs) ? bells.ActivateBellIDs : [];
   const craneBells = Array.isArray(bells.ActivateCraneBellIDs) ? bells.ActivateCraneBellIDs : [];
@@ -386,9 +392,24 @@ function analyzeExploration(doc, fogByRegion) {
     if (r) craneBellsByRegion[r] = (craneBellsByRegion[r] || 0) + 1;
   }
 
+  const lam = isPlainObject(doc.LevelActorManager) ? doc.LevelActorManager : {};
+  const chestsByRegion = {};
+  let chestsCount = 0;
+  for (const key of Object.keys(lam)) {
+    if (!key.includes('BP_Chest')) continue;
+    chestsCount++;
+    const mapPrefix = key.split('-')[0] || '';
+    const m = idx?.resolveMap?.(mapPrefix);
+    const regionId = m?.id || (mapPrefix.includes('Huanshuyiji') ? 'MeiGu_YiJi' : null);
+    if (regionId) chestsByRegion[regionId] = (chestsByRegion[regionId] || 0) + 1;
+  }
+
   return {
     activatedBellsCount: activatedBells.length,
+    bellCatalogTotal: 161,
     craneBellsCount: craneBells.length,
+    chestsCount,
+    chestsByRegion,
     totalFogZones,
     fogByRegion,
     bellsByRegion,
@@ -675,9 +696,20 @@ function parseQuestsList(doc, idx, lang) {
       const btRaw = String(b.BranchType || '');
       const branchType = btRaw.includes('::') ? btRaw.split('::')[1] : btRaw;
       const branchId = cleanBranchId(b.BranchID);
-      return { branchId, branchType, dirtyTime: b.DirtyTime || '' };
+      const tasksProgress = Array.isArray(b.TasksProgress) ? b.TasksProgress.map((n) => Number(n) || 0) : [];
+      return { branchId, branchType, dirtyTime: b.DirtyTime || '', tasksProgress };
     });
     branches.sort((a, b) => branchSortRank(a.branchId).localeCompare(branchSortRank(b.branchId)));
+
+    let collectProgress = null;
+    if (questTypeRaw === 'Collect') {
+      const activeOrDone = branches.find((b) => b.tasksProgress.length > 0 && b.branchType === 'BranchActivating')
+        || branches.find((b) => b.tasksProgress.length > 0);
+      if (activeOrDone) {
+        const done = activeOrDone.tasksProgress.filter((n) => n > 0).length;
+        collectProgress = { done, total: activeOrDone.tasksProgress.length };
+      }
+    }
 
     const branchSummary = {
       total: branches.length,
@@ -705,6 +737,7 @@ function parseQuestsList(doc, idx, lang) {
       hasLockedBranch,
       isFailed,
       isRegret,
+      collectProgress,
       lastDirtyTime,
     };
   });
@@ -930,6 +963,7 @@ function buildRegionProgress(idx, visitedRegions, exploration, bosses, enemies, 
       fogZones: exploration.fogByRegion[m.id] || 0,
       bellsCount: exploration.bellsByRegion[m.id] || 0,
       craneBellsCount: exploration.craneBellsByRegion[m.id] || 0,
+      chestsCount: exploration.chestsByRegion?.[m.id] || 0,
       bosses: { done: rBosses.filter((b) => b.defeated).length, total: rBosses.length },
       enemies: { done: rEnemies.filter((e) => e.discovered).length, total: rEnemies.length },
       books: { done: rBooks.filter((b) => b.owned).length, total: rBooks.length },
@@ -959,6 +993,491 @@ function buildCleanupChecklist(regionProgress) {
       };
     })
     .filter((r) => r.totalMissing > 0 || r.missingEnemies > 0);
+}
+
+function analyzeGrowth(doc, literature, quests, equipment, inventory, visitedRegions, catalogs, idx, lang) {
+  const skillsCat = catalogs.skills || null;
+  const abilityNodes = isPlainObject(doc.AbilityNode_RenewalHun?.AbilityNodes) ? doc.AbilityNode_RenewalHun.AbilityNodes : {};
+  const climaxNodes = isPlainObject(doc.AbilityNode_RenewalHun_Climax?.AbilityNodes) ? doc.AbilityNode_RenewalHun_Climax.AbilityNodes : {};
+  const invInfos = isPlainObject(doc.Inventory?.InventoryInfos) ? doc.Inventory.InventoryInfos : {};
+  const lam = isPlainObject(doc.LevelActorManager) ? doc.LevelActorManager : {};
+  const player = isPlainObject(doc.Player) ? doc.Player : {};
+  const gs = isPlainObject(doc.PBZGameSystem) ? doc.PBZGameSystem : {};
+
+  const rowKeys = ['blackstone', 'amber', 'flower', 'banyanTop', 'banyanBottom'];
+  const rows = Object.fromEntries(rowKeys.map((k) => [k, []]));
+  let unlockedNodesCount = 0;
+
+  if (skillsCat?.nodes) {
+    for (const node of skillsCat.nodes) {
+      const level = typeof abilityNodes[node.id] === 'number' ? abilityNodes[node.id] : 0;
+      const unlocked = level > 0;
+      if (unlocked) unlockedNodesCount++;
+      const loc = node[lang] || node.en || {};
+      const entry = {
+        id: node.id,
+        row: node.row,
+        col: node.col,
+        currency: node.currency,
+        repeatable: Boolean(node.repeatable),
+        name: loc.name || node.id,
+        desc: loc.desc || '',
+        level,
+        unlocked,
+        climaxFlag: Boolean(climaxNodes[node.id]),
+        isNext: false,
+      };
+      if (rows[node.row]) rows[node.row].push(entry);
+    }
+    for (const rk of rowKeys) {
+      rows[rk].sort((a, b) => a.col - b.col);
+      const nextNode = rows[rk].find((n) => !n.unlocked);
+      if (nextNode) nextNode.isNext = true;
+    }
+  }
+
+  const getItemCounts = (id) => {
+    const rec = isPlainObject(invInfos[id]) ? invInfos[id] : null;
+    return {
+      current: typeof rec?.CurrentAmount === 'number' ? rec.CurrentAmount : 0,
+      max: typeof rec?.MaxAmount === 'number' ? rec.MaxAmount : 0,
+    };
+  };
+
+  const bsShard = getItemCounts('Item_Piece_001');
+  const bsFull = getItemCounts('Item_001');
+  const bsTotalCollected = bsShard.max;
+  const blackstone = {
+    shardsCurrent: bsShard.current,
+    shardsCollected: bsTotalCollected,
+    shardsTotal: 40,
+    completed: bsFull.max,
+    completedCurrent: bsFull.current,
+    shardsToNext: bsTotalCollected >= 40 ? 0 : (4 - (bsShard.current % 4)),
+  };
+
+  const amShard = getItemCounts('Item_Piece_002');
+  const amFull = getItemCounts('Item_002');
+  const amTotalCollected = amShard.max;
+  const amber = {
+    shardsCurrent: amShard.current,
+    shardsCollected: amTotalCollected,
+    shardsTotal: 40,
+    completed: amFull.max,
+    completedCurrent: amFull.current,
+    shardsToNext: amTotalCollected >= 40 ? 0 : (4 - (amShard.current % 4)),
+  };
+
+  const banyanItem = getItemCounts('I_060002');
+  const allQuests = [...(quests?.quests || [])];
+  const rongShuQ = allQuests.find((q) => q.shortName === 'RongShuZhiXin');
+  const rongShuProgress = rongShuQ?.branches?.[0]?.tasksProgress || [];
+  const lamKeys = Object.keys(lam);
+
+  const trees = (skillsCat?.banyanTrees || []).map((t) => {
+    const fromQuest = rongShuProgress[t.taskIndex] > 0;
+    const mapNeedle = t.mapId.toLowerCase();
+    const fromLam = !fromQuest && lamKeys.some((k) => k.toLowerCase().includes('visagetree') && k.toLowerCase().includes(mapNeedle));
+    const done = Boolean(fromQuest || fromLam);
+    const loc = t[lang] || t.en || {};
+    const mapInfo = idx.resolveMap(t.mapId);
+    return {
+      id: t.id,
+      taskIndex: t.taskIndex,
+      mapId: t.mapId,
+      mapName: mapInfo?.name || t.mapId,
+      worldRegionId: t.worldRegionId,
+      pinId: t.pinId,
+      name: loc.name || t.id,
+      bell: loc.bell || '',
+      hint: loc.hint || '',
+      done,
+      visited: visitedRegions.has(t.mapId) || done,
+    };
+  });
+  const treesDone = trees.filter((t) => t.done).length;
+
+  const shopSys = isPlainObject(doc.ShopSystem) ? doc.ShopSystem : {};
+  const unlockTags = Array.isArray(shopSys.UnLockShopTags) ? shopSys.UnLockShopTags.map(String) : [];
+  const jiaoTuQ = allQuests.find((q) => q.shortName === 'JiaoTuSanKu');
+  const jiaoTuB2 = jiaoTuQ?.branches?.find((b) => String(b.branchId) === '2')?.tasksProgress || [];
+
+  const hideouts = (skillsCat?.zhangHideouts || []).map((hd) => {
+    const fromQuest = jiaoTuB2[hd.taskIndex] > 0;
+    const fromShop = unlockTags.some((tag) => tag.toLowerCase().startsWith(`${hd.shopTag}.`));
+    const done = Boolean(fromQuest || fromShop);
+    const loc = hd[lang] || hd.en || {};
+    const mapInfo = idx.resolveMap(hd.mapId);
+    return {
+      id: hd.id,
+      taskIndex: hd.taskIndex,
+      mapId: hd.mapId,
+      mapName: mapInfo?.name || hd.mapId,
+      worldRegionId: hd.worldRegionId,
+      pinId: hd.pinId,
+      name: loc.name || hd.id,
+      hint: loc.hint || '',
+      done,
+      visited: visitedRegions.has(hd.mapId) || done,
+    };
+  });
+  const hideoutsDone = hideouts.filter((h) => h.done).length;
+
+  const dust = typeof player.Dust === 'number' ? player.Dust : 0;
+  const shopHeartPrice = 100000;
+  const shopBoughtEstimate = Math.max(0, Math.min(3, banyanItem.max - treesDone));
+  const shopHeartsRemaining = Math.max(0, 3 - shopBoughtEstimate);
+
+  const banyan = {
+    heartsCurrent: banyanItem.current,
+    heartsCollected: banyanItem.max,
+    heartsTotal: 8,
+    heartsRemaining: Math.max(0, 8 - banyanItem.max),
+    dust,
+    shopHeartPrice,
+    affordableShopHearts: Math.min(shopHeartsRemaining, Math.floor(dust / shopHeartPrice)),
+    shopBoughtEstimate,
+    shopHeartsRemaining,
+    shopMax: 3,
+    trees,
+    treesDone,
+    treesTotal: trees.length || 5,
+    hideouts,
+    hideoutsDone,
+    hideoutsTotal: hideouts.length || 5,
+  };
+
+  // Enrich Memory Flowers with HP bonus, Blue/White split, hints & quick-win sorting
+  const flowerHints = skillsCat?.flowerHints || {};
+  const regionToWorld = new Map();
+  if (catalogs.worldMap?.regions) {
+    for (const r of catalogs.worldMap.regions) {
+      for (const mid of r.mapIds) regionToWorld.set(mid, r.id);
+    }
+  }
+  const petalToPin = new Map();
+  if (catalogs.worldMap?.pins) {
+    for (const p of catalogs.worldMap.pins) {
+      if (p.sync?.type === 'petal' && p.sync.petalId) {
+        petalToPin.set(p.sync.petalId, { regionId: p.regionId, pinId: p.id });
+      }
+    }
+  }
+
+  const flowerDetails = (literature?.flowers?.items || []).map((f) => {
+    const hpBonusPct = f.totalPetalsCount <= 2 ? 5 : (f.totalPetalsCount <= 4 ? 7 : 10);
+    const missingPetals = (f.childPetals || []).filter((p) => !p.owned);
+    const missingPetalsCount = f.owned
+      ? 0
+      : (f.totalPetalsCount > 0 ? missingPetals.length : 1);
+    const hintObj = flowerHints[f.id] || null;
+    const hint = hintObj ? (hintObj[lang] || hintObj.en || '') : '';
+    const firstMissingPin = missingPetals.map((p) => petalToPin.get(p.id)).find(Boolean)
+      || (f.childPetals || []).map((p) => petalToPin.get(p.id)).find(Boolean)
+      || null;
+    const worldRegionId = firstMissingPin?.regionId || regionToWorld.get(f.ownMapId) || null;
+    return {
+      ...f,
+      hpBonusPct,
+      missingPetalsCount,
+      missingPetals,
+      hint,
+      worldRegionId,
+      mapPinId: firstMissingPin?.pinId || null,
+    };
+  });
+
+  const easyFlowers = flowerDetails
+    .filter((f) => !f.owned)
+    .sort((a, b) => {
+      if (a.regionVisited !== b.regionVisited) return a.regionVisited ? -1 : 1;
+      if (a.missingPetalsCount !== b.missingPetalsCount) return a.missingPetalsCount - b.missingPetalsCount;
+      return a.regionOrder - b.regionOrder || a.name.localeCompare(b.name);
+    });
+
+  const blueFlowers = flowerDetails.filter((f) => !f.isWhiteFlower);
+  const whiteFlowers = flowerDetails.filter((f) => f.isWhiteFlower);
+  const flowers = {
+    completedTotal: flowerDetails.filter((f) => f.owned).length,
+    totalFlowers: flowerDetails.length,
+    blueDone: blueFlowers.filter((f) => f.owned).length,
+    blueTotal: blueFlowers.length,
+    whiteDone: whiteFlowers.filter((f) => f.owned).length,
+    whiteTotal: whiteFlowers.length,
+    petalsDone: literature?.petals?.ownedCount || 0,
+    petalsTotal: literature?.petals?.total || 0,
+    easyCountVisited: easyFlowers.filter((f) => f.regionVisited && f.missingPetalsCount <= 1).length,
+  };
+
+  // Shop stock parsing
+  const shopItemMap = Array.isArray(shopSys.ShopItemMap) ? shopSys.ShopItemMap : [];
+  const remainingShopItems = [];
+  for (const shop of shopItemMap) {
+    const tag = String(shop.ShopGroupTag || '');
+    for (const item of Array.isArray(shop.Items) ? shop.Items : []) {
+      const amount = typeof item.CurrentAmount === 'number' ? item.CurrentAmount : 0;
+      if (amount <= 0) continue;
+      const rawId = String(item.ItemID || '');
+      const cleanId = rawId.replace(/^(XiGu|Xigu)_HuoLang_/, '');
+      remainingShopItems.push({
+        shopTag: tag.replace(/^BuyShop\./, ''),
+        itemId: rawId,
+        name: pickLocalized(idx.tr.items?.[cleanId] || idx.tr.items?.[rawId], idx.itemById.get(cleanId), cleanId, lang),
+        amount,
+      });
+    }
+  }
+  const shops = {
+    unlockedShops: unlockTags.map((tag) => {
+      const prefix = tag.split('.')[0]?.toLowerCase() || '';
+      const mapCode = { fjzl: 'FuJiZhiLin', ljc: 'LuJiaCun', pz: 'PangZhen', mgh: 'MeiGuHu', xm: 'XiMeng' }[prefix];
+      const mapInfo = mapCode ? idx.resolveMap(mapCode) : null;
+      return {
+        tag: mapInfo ? mapInfo.name : tag,
+        regionId: mapInfo?.id || '',
+      };
+    }),
+    remainingItems: remainingShopItems,
+  };
+
+  // Point-of-no-return gentle warning
+  const lateVisited = ['MeiGuHu', 'DengDingShanDao', 'MeiGu_YiJi', 'XiMeng'].some((m) => visitedRegions.has(m));
+  const activeMissables = allQuests.filter((q) => q.completion === 'QC_Started' && ['XueMaiJueXing', 'HuXinMiMi', 'BaiShanMiWen', 'SanMianHunDun', 'LanJiaGongZi', 'GeJueXieZi', 'RongShuZhiXin', 'MiaoShouKongKong'].includes(q.shortName));
+  const pointOfNoReturn = !gs.bIsFinishGame && lateVisited && activeMissables.length > 0
+    ? {
+        active: true,
+        pendingQuests: activeMissables.map((q) => ({ shortName: q.shortName, displayName: q.displayName, typeLabel: q.typeLabel })),
+      }
+    : null;
+
+  return {
+    unlockedNodesCount,
+    totalNodesCount: skillsCat?.nodes?.length || 32,
+    rows,
+    resources: { blackstone, amber, banyan, flowers },
+    flowerDetails,
+    easyFlowers,
+    shops,
+    pointOfNoReturn,
+  };
+}
+
+function analyzeWorldLocks(doc, equipment, inventory, catalogs, idx, lang) {
+  const mapSub = isPlainObject(doc.MapSubsystem) ? doc.MapSubsystem : {};
+  const skipKeys = new Set(['AlreadyOpenMapUI', 'UnLockMaskInfos', 'EndedLockObjGuids']);
+  const phantomById = new Map((equipment['phantom-weapon']?.items || []).map((w) => [w.id, w]));
+  const invById = new Map((inventory?.entries || []).map((it) => [it.id, it]));
+  const regionToWorld = new Map();
+  if (catalogs.worldMap?.regions) {
+    for (const r of catalogs.worldMap.regions) {
+      for (const mid of r.mapIds) regionToWorld.set(mid, r.id);
+    }
+  }
+
+  const locks = [];
+  for (const [rawRegion, regionObj] of Object.entries(mapSub)) {
+    if (skipKeys.has(rawRegion) || !isPlainObject(regionObj)) continue;
+    const mapInfo = idx.resolveMap(rawRegion);
+    const regionId = mapInfo?.id || rawRegion;
+    const regionName = mapInfo?.name || rawRegion;
+    const regionOrder = mapInfo?.order ?? 99;
+    const worldRegionId = regionToWorld.get(regionId) || null;
+    const groups = isPlainObject(regionObj.MapLockGroups) ? regionObj.MapLockGroups : {};
+
+    for (const grp of Object.values(groups)) {
+      if (!isPlainObject(grp)) continue;
+
+      for (const sw of Array.isArray(grp.SwitchLockJsonArray) ? grp.SwitchLockJsonArray : []) {
+        if (!isPlainObject(sw)) continue;
+        const guid = String(sw.Guid || '');
+        const blockerClass = guid.split('-')[1]?.split('_C_')[0] || 'BP_LockedDoor';
+        const unlocked = Boolean(sw.bUnLocked);
+        const needItems = Object.entries(isPlainObject(sw.NeedItems) ? sw.NeedItems : {}).map(([kId, qty]) => {
+          const invRec = invById.get(kId);
+          const needed = Number(qty) || 1;
+          const owned = invRec?.currentAmount || 0;
+          return {
+            id: kId,
+            name: pickLocalized(idx.tr.items?.[kId], idx.itemById.get(kId), kId, lang),
+            needed,
+            owned,
+          };
+        });
+        const canOpenNow = !unlocked && needItems.length > 0 && needItems.every((k) => k.owned >= k.needed);
+        locks.push({
+          guid,
+          lockType: 'key',
+          blockerClass,
+          blockerLabel: pickLocalized(idx.tr.blockerTypes?.[blockerClass], null, blockerClass, lang),
+          regionId,
+          worldRegionId,
+          regionName,
+          regionOrder,
+          unlocked,
+          canOpenNow,
+          location: isPlainObject(sw.ActorLocation) ? sw.ActorLocation : null,
+          needItems,
+          needWeapons: [],
+        });
+      }
+
+      for (const sc of Array.isArray(grp.ShaChiLockJsonArray) ? grp.ShaChiLockJsonArray : []) {
+        if (!isPlainObject(sc)) continue;
+        const guid = String(sc.Guid || '');
+        const blockerClass = guid.split('-')[1]?.split('_C_')[0] || 'BP_ShaChiBlocker';
+        const unlocked = Boolean(sc.bUnLocked);
+        const needWeapons = (Array.isArray(sc.NeedShaChiWeaponIds) ? sc.NeedShaChiWeaponIds : []).map((wId) => {
+          const eq = phantomById.get(wId);
+          return {
+            id: wId,
+            name: eq?.name || pickLocalized(idx.tr.equipment?.[wId], null, wId, lang),
+            owned: Boolean(eq?.owned),
+          };
+        });
+        const canOpenNow = !unlocked && needWeapons.some((w) => w.owned);
+        locks.push({
+          guid,
+          lockType: 'shachi',
+          blockerClass,
+          blockerLabel: pickLocalized(idx.tr.blockerTypes?.[blockerClass], null, blockerClass, lang),
+          regionId,
+          worldRegionId,
+          regionName,
+          regionOrder,
+          unlocked,
+          canOpenNow,
+          location: isPlainObject(sc.ActorLocation) ? sc.ActorLocation : null,
+          needItems: [],
+          needWeapons,
+        });
+      }
+    }
+  }
+
+  locks.sort((a, b) => {
+    const rank = (x) => (x.canOpenNow ? 0 : (!x.unlocked ? 1 : 2));
+    return rank(a) - rank(b) || a.regionOrder - b.regionOrder || a.blockerLabel.localeCompare(b.blockerLabel);
+  });
+
+  return {
+    total: locks.length,
+    unlockedCount: locks.filter((l) => l.unlocked).length,
+    lockedCount: locks.filter((l) => !l.unlocked).length,
+    canOpenNowCount: locks.filter((l) => l.canOpenNow).length,
+    locks,
+  };
+}
+
+const MAP_CAT_LABELS = {
+  es: { banyan: 'Baniano', flower: 'Flor de Memoria', hideout: 'Guarida de Zhang', treasure: 'Tesoro', pillar: 'Pilar del Dragón', ribbon: 'Cinta Roja', gear: 'Equipo / Temple' },
+  en: { banyan: 'Banyan Tree', flower: 'Memory Flower', hideout: 'Zhang Hideout', treasure: 'Treasure', pillar: 'Dragon Pillar', ribbon: 'Red Ribbon', gear: 'Gear / Temper' },
+};
+
+function analyzeWorldMap(regionProgress, equipment, inventory, literature, growth, worldLocks, quests, visitedRegions, catalogs, lang) {
+  const wm = catalogs.worldMap;
+  if (!wm || !Array.isArray(wm.regions) || !Array.isArray(wm.pins)) return null;
+
+  const petalMap = new Map((literature?.petals?.items || []).map((p) => [p.id, p]));
+  const flowerMap = new Map((literature?.flowers?.items || []).map((f) => [f.id, f]));
+  const questMap = new Map((quests?.quests || []).map((q) => [q.shortName, q]));
+  const invMap = new Map((inventory?.entries || []).map((it) => [it.id, it]));
+  const eqOwnedSet = new Set();
+  for (const cat of Object.values(equipment || {})) {
+    for (const item of cat.items || []) if (item.owned) eqOwnedSet.add(item.id);
+  }
+  const catLabels = MAP_CAT_LABELS[lang] || MAP_CAT_LABELS.en;
+  const rpById = new Map((regionProgress || []).map((r) => [r.id, r]));
+
+  const pins = wm.pins.map((pin) => {
+    const sync = pin.sync || {};
+    let completed = false;
+    if (sync.type === 'banyan') completed = Boolean(growth?.resources?.banyan?.trees?.[sync.taskIndex]?.done);
+    else if (sync.type === 'hideout') completed = Boolean(growth?.resources?.banyan?.hideouts?.[sync.taskIndex]?.done);
+    else if (sync.type === 'petal') {
+      completed = Boolean(petalMap.get(sync.petalId)?.owned || flowerMap.get(sync.flowerId)?.owned);
+    } else if (sync.type === 'quest') {
+      completed = questMap.get(sync.questId)?.completion === 'QC_Succeded';
+    } else if (sync.type === 'questBranch') {
+      const q = questMap.get(sync.questId);
+      const br = q?.branches?.find((b) => String(b.branchId) === String(sync.branchId));
+      completed = br?.branchType === 'BranchCompleted';
+    } else if (sync.type === 'equipment') {
+      completed = eqOwnedSet.has(sync.equipmentId);
+    } else if (sync.type === 'item') {
+      completed = (invMap.get(sync.itemId)?.maxAmount || 0) > 0;
+    }
+
+    const loc = pin[lang] || pin.en || {};
+    return {
+      id: pin.id,
+      regionId: pin.regionId,
+      category: pin.category,
+      categoryLabel: catLabels[pin.category] || pin.category,
+      group: pin.group,
+      x: pin.x,
+      y: pin.y,
+      name: loc.name || pin.id,
+      hint: loc.hint || '',
+      completed,
+      flowerId: sync.flowerId || null,
+      petalId: sync.petalId || null,
+    };
+  });
+
+  const regions = wm.regions.map((r) => {
+    const visited = r.mapIds.some((mid) => visitedRegions.has(mid));
+    const rPins = pins.filter((p) => p.regionId === r.id);
+    let bossesDone = 0; let bossesTotal = 0; let flowersDone = 0; let flowersTotal = 0;
+    let bellsCount = 0; let chestsCount = 0;
+    for (const mid of r.mapIds) {
+      const rp = rpById.get(mid);
+      if (!rp) continue;
+      bossesDone += rp.bosses.done; bossesTotal += rp.bosses.total;
+      flowersDone += rp.flowers.done; flowersTotal += rp.flowers.total;
+      bellsCount += rp.bellsCount; chestsCount += rp.chestsCount || 0;
+    }
+    const openableLocksCount = (worldLocks?.locks || []).filter((l) => r.mapIds.includes(l.regionId) && l.canOpenNow).length;
+    const easyFlowersCount = (growth?.easyFlowers || []).filter((f) => r.mapIds.includes(f.ownMapId) && f.missingPetalsCount <= 1).length;
+    const pendingBanyans = rPins.filter((p) => p.category === 'banyan' && !p.completed).length;
+
+    return {
+      id: r.id,
+      order: r.order,
+      mapIds: r.mapIds,
+      name: r[lang] || r.en,
+      sheetPos: r.sheetPos,
+      svgPaths: r.svgPaths,
+      visited,
+      bossesDone,
+      bossesTotal,
+      flowersDone,
+      flowersTotal,
+      bellsCount,
+      chestsCount,
+      openableLocksCount,
+      easyFlowersCount,
+      pendingBanyans,
+      pinsTotal: rPins.length,
+      pinsCompleted: rPins.filter((p) => p.completed).length,
+      pinsPending: rPins.filter((p) => !p.completed).length,
+    };
+  });
+
+  const regionVisitedMap = new Map(regions.map((r) => [r.id, r.visited]));
+  for (const p of pins) p.regionVisited = Boolean(regionVisitedMap.get(p.regionId));
+
+  return {
+    regions,
+    passages: wm.passages || [],
+    pins,
+    summary: {
+      totalPins: pins.length,
+      completedPins: pins.filter((p) => p.completed).length,
+      pendingPins: pins.filter((p) => !p.completed).length,
+      visitedRegionsCount: regions.filter((r) => r.visited).length,
+      totalRegionsCount: regions.length,
+    },
+  };
 }
 
 function analyzeSlotSummary(slotName, doc, globalData, bosses, equipment, quests, literature, regionProgress, exploration, idx, lang) {
@@ -1141,7 +1660,7 @@ export function analyzeParsedSave(parsed, catalogs, options = {}) {
   if (selectedSlotName) {
     const doc = parsed.slots.get(selectedSlotName).document;
     const { visited: visitedRegions, fogByRegion } = detectVisitedRegions(doc, globalData.codex.enemies, idx);
-    const exploration = analyzeExploration(doc, fogByRegion);
+    const exploration = analyzeExploration(doc, fogByRegion, idx);
 
     const enemiesWithRegionFlag = globalData.codex.enemies.map((e) => ({
       ...e,
@@ -1174,7 +1693,10 @@ export function analyzeParsedSave(parsed, catalogs, options = {}) {
     }
     const literature = analyzeLiterature(doc, catalogs, visitedRegions, idx, lang);
     const inventory = analyzeInventory(doc, idx, lang, literature);
+    const growth = analyzeGrowth(doc, literature, quests, equipment, inventory, visitedRegions, catalogs, idx, lang);
+    const worldLocks = analyzeWorldLocks(doc, equipment, inventory, catalogs, idx, lang);
     const regionProgress = buildRegionProgress(idx, visitedRegions, exploration, bosses, enemiesWithRegionFlag, literature);
+    const worldMap = analyzeWorldMap(regionProgress, equipment, inventory, literature, growth, worldLocks, quests, visitedRegions, catalogs, lang);
     const cleanupChecklist = buildCleanupChecklist(regionProgress);
     const summary = analyzeSlotSummary(
       selectedSlotName,
@@ -1196,6 +1718,9 @@ export function analyzeParsedSave(parsed, catalogs, options = {}) {
       exploration,
       regionProgress,
       cleanupChecklist,
+      growth,
+      worldLocks,
+      worldMap,
       bosses,
       equipment,
       quests,

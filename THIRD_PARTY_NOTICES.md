@@ -38,3 +38,4 @@ This project builds on MIT-licensed open-source components and community researc
    - Source: https://github.com/HiAriesZhou/pbz-companion
    - Used for:
      - Official Steam API achievement ID index (`ACH_001`–`ACH_066`, App ID `4115450`), hidden/missable flags, and quest cross-references (`docs/catalogs/achievements.json`).
+     - Topographic SVG region contours (`geography.js`) and landmark/collectible pin coordinates (`data/collectibles.json`) adapted with English and Spanish translations into `docs/catalogs/worldMap.json`.
